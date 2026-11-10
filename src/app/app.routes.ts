@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
+import { confirmarSalidaGuard } from './pages/avance-alumno/avance-shared';
 
 export const routes: Routes = [
     {
@@ -91,6 +92,45 @@ export const routes: Routes = [
                 loadComponent: () =>
                     import('./pages/psychoeducational-assessment-wizard/psychoeducational-assessment-wizard')
                         .then(m => m.PsychoeducationalAssessmentWizard)
+            },
+            // ── Evaluaciones y avance por alumno (fase 3) ──────────────────────
+            {
+                // Alta y validación de instrumentos (USEBEQ)
+                path: 'evaluaciones/instrumentos',
+                canActivate: [roleGuard],
+                data: { permission: 'GESTION_INSTRUMENTOS' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/instrumentos/instrumentos-admin').then(m => m.InstrumentosAdmin)
+            },
+            {
+                path: 'alumnos/:id/avance',
+                canActivate: [roleGuard],
+                data: { permission: 'AVANCE_CONSULTA' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/avance-alumno').then(m => m.AvanceAlumno)
+            },
+            {
+                path: 'alumnos/:id/evaluaciones/nueva',
+                canActivate: [roleGuard],
+                canDeactivate: [confirmarSalidaGuard],
+                data: { permission: 'AVANCE_REGISTRO' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/evaluacion-form/evaluacion-form').then(m => m.EvaluacionForm)
+            },
+            {
+                path: 'alumnos/:id/evaluaciones/:evalId/comparacion',
+                canActivate: [roleGuard],
+                data: { permission: 'AVANCE_CONSULTA' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/comparacion/comparacion-avance').then(m => m.ComparacionAvance)
+            },
+            {
+                path: 'alumnos/:id/evaluaciones/:evalId',
+                canActivate: [roleGuard],
+                canDeactivate: [confirmarSalidaGuard],
+                data: { permission: 'AVANCE_CONSULTA' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/evaluacion-form/evaluacion-form').then(m => m.EvaluacionForm)
             },
             {
                 path: 'alumno',

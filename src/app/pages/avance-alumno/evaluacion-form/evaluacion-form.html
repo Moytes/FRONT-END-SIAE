@@ -1,0 +1,339 @@
+<main class="av-page" aria-labelledby="titulo-eval">
+  <a class="back" [routerLink]="['/alumnos', alumnoId, 'avance']">← Evaluaciones y avance del alumno</a>
+
+  @if (cargando()) {
+    <p class="estado" role="status" aria-live="polite">Cargando evaluación…</p>
+  } @else if (sinPermiso()) {
+    <div class="aviso aviso-error" role="alert">
+      <strong>Sin acceso</strong>
+      No tiene permiso para registrar o consultar esta evaluación.
+    </div>
+  } @else if (errorCarga()) {
+    <div class="aviso aviso-error" role="alert"><strong>No se pudo cargar</strong>{{ errorCarga() }}</div>
+  } @else {
+    <header class="av-header">
+      <div>
+        <h1 id="titulo-eval">
+          @switch (modo()) {
+            @case ('nuevo') { Registrar evaluación }
+            @case ('editar') { Continuar borrador }
+            @default { Evaluación {{ detalle() ? tipoLabel[detalle()!.tipo].toLowerCase() : '' }} }
+          }
+        </h1>
+        @if (contexto(); as ctx) {
+          <span class="alumno-chip"><span class="sr-only">Alumno:</span><span aria-hidden="true">👤</span> {{ ctx.alumno.nombreCompleto }}</span>
+          <p class="meta">
+            @if (ctx.alumno.escuelaNombre) { {{ ctx.alumno.escuelaNombre }} }
+            @if (ctx.alumno.grupo) { · Grupo {{ ctx.alumno.grupo }} }
+          </p>
+        }
+      </div>
+      @if (detalle(); as d) {
+        <div class="estado-eval">
+          <span class="badge" [ngClass]="'badge-' + d.estado.toLowerCase()">{{ estadoLabel[d.estado] }}</span>
+          @if (d.esParcial) { <span class="badge badge-parcial">Parcial</span> }
+        </div>
+      }
+    </header>
+
+    <div aria-live="polite" aria-atomic="true">
+      @if (mensaje(); as m) {
+        <div class="aviso" [ngClass]="m.tipo === 'ok' ? 'aviso-ok' : 'aviso-error'" tabindex="-1" [attr.role]="m.tipo === 'error' ? 'alert' : 'status'">{{ m.texto }}</div>
+      }
+    </div>
+
+    @if (detalle(); as d) {
+      @if (d.estado === 'ANULADA') {
+        <div class="aviso aviso-alerta"><strong>Evaluación anulada el {{ d.anuladoEn | date: 'dd/MM/yyyy HH:mm' }}</strong>Motivo: {{ d.motivoAnulacion }}</div>
+      }
+      @if (d.sustituidaPorId) {
+        <div class="aviso aviso-info">
+          <strong>Esta evaluación fue corregida.</strong>
+          La versión vigente es la <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', d.sustituidaPorId]">revisión #{{ d.sustituidaPorId }}</a>. Esta se conserva sin cambios.
+        </div>
+      }
+      @if (d.revisionDeId) {
+        <div class="aviso aviso-info">Revisión de la <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', d.revisionDeId]">evaluación #{{ d.revisionDeId }}</a>.</div>
+      }
+      @if (modo() === 'consulta' && d.estado === 'BORRADOR' && !d.esPropia) {
+        <div class="aviso aviso-info">Borrador en elaboración por {{ responsableNombre }}. Solo el responsable puede continuarlo.</div>
+      }
+    }
+
+    @if (instrumento(); as instr) {
+      @if (instr.esDemostracion) {
+        <div class="aviso aviso-alerta"><strong>Instrumento de DEMOSTRACIÓN</strong>No es un instrumento oficial. No use sus resultados para decisiones pedagógicas.</div>
+      } @else if (instr.estadoValidacion !== 'VALIDADO') {
+        <div class="aviso aviso-alerta"><strong>Validación pedagógica pendiente</strong>Este instrumento aún no ha sido validado por USEBEQ.</div>
+      }
+    }
+
+    <form (ngSubmit)="guardarBorrador()" novalidate aria-describedby="nota-campos">
+      <p id="nota-campos" class="meta">Los campos marcados con <span class="req" aria-hidden="true">*</span><span class="sr-only">asterisco</span> son obligatorios.</p>
+
+      <!-- Datos generales -->
+      <section class="card" aria-labelledby="h-generales">
+        <h2 id="h-generales">Datos de la evaluación</h2>
+
+        <fieldset class="campo" [disabled]="modo() !== 'nuevo'">
+          <legend>Tipo de evaluación <span class="req" aria-hidden="true">*</span></legend>
+          <div class="opciones-inline">
+            <label><input type="radio" name="tipo" value="INICIAL" [(ngModel)]="form.tipo" (ngModelChange)="alCambiarTipo()" /> Inicial</label>
+            <label><input type="radio" name="tipo" value="POSTERIOR" [(ngModel)]="form.tipo" (ngModelChange)="alCambiarTipo()" /> Posterior</label>
+          </div>
+          <p class="hint">{{ form.tipo === 'INICIAL' ? ayuda.inicial : ayuda.posterior }}</p>
+        </fieldset>
+
+        @if (form.tipo === 'INICIAL') {
+          <div class="campo">
+            <label for="instrumento">Instrumento y versión <span class="req" aria-hidden="true">*</span></label>
+            @if (modo() === 'nuevo') {
+              <select id="instrumento" name="instrumento" [(ngModel)]="form.instrumentoId" (ngModelChange)="alElegirInstrumento()"
+                      [attr.aria-invalid]="error('instrumentoId') ? 'true' : null" aria-describedby="err-instrumento" required>
+                <option [ngValue]="null">Seleccione…</option>
+                @for (i of instrumentos(); track i.id) {
+                  <option [ngValue]="i.id">{{ i.nombre }} — v{{ i.version }}{{ i.esDemostracion ? ' (DEMOSTRACIÓN)' : '' }}{{ i.estadoValidacion !== 'VALIDADO' ? ' · validación pendiente' : '' }}</option>
+                }
+              </select>
+              @if (!instrumentos().length) { <p class="hint">No hay instrumentos disponibles. USEBEQ debe registrar al menos uno.</p> }
+            } @else {
+              <p id="instrumento">{{ instrumento()?.nombre }} — v{{ instrumento()?.version }}</p>
+            }
+            <p id="err-instrumento" class="error-campo">{{ error('instrumentoId') }}</p>
+          </div>
+        } @else {
+          <div class="campo">
+            <label for="inicial">Evaluación inicial de referencia <span class="req" aria-hidden="true">*</span></label>
+            @if (modo() === 'nuevo' || (modo() === 'editar' && !detalle()?.revisionDeId)) {
+              <select id="inicial" name="inicial" [(ngModel)]="form.evaluacionInicialId" (ngModelChange)="alElegirInicial()"
+                      [disabled]="modo() === 'editar'"
+                      [attr.aria-invalid]="error('evaluacionInicialId') ? 'true' : null" aria-describedby="err-inicial ayuda-inicial" required>
+                <option [ngValue]="null">Seleccione…</option>
+                @for (i of iniciales(); track i.id) {
+                  <option [ngValue]="i.id">{{ i.fechaAplicacion | date: 'dd/MM/yyyy' }} · {{ i.instrumentoNombre }} v{{ i.instrumentoVersion }} · {{ i.areas.join(', ') }}</option>
+                }
+              </select>
+              @if (!iniciales().length && modo() === 'nuevo') {
+                <p class="hint">Este alumno no tiene evaluaciones iniciales finalizadas. Registre y finalice primero una inicial.</p>
+              }
+            } @else {
+              <p id="inicial">
+                @if (form.evaluacionInicialId) {
+                  <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', form.evaluacionInicialId]">Evaluación #{{ form.evaluacionInicialId }}</a>
+                }
+              </p>
+            }
+            <p id="ayuda-inicial" class="hint">La posterior usa automáticamente el mismo instrumento y versión que la inicial.</p>
+            <p id="err-inicial" class="error-campo">{{ error('evaluacionInicialId') }}</p>
+            @if (instrumento(); as instr) { <p class="meta">Instrumento: {{ instr.nombre }} — v{{ instr.version }}</p> }
+          </div>
+        }
+
+        <div class="grid-2">
+          <div class="campo">
+            <label for="fecha">Fecha de aplicación <span class="req" aria-hidden="true">*</span></label>
+            <input id="fecha" name="fecha" type="date" [max]="hoy" [(ngModel)]="form.fechaAplicacion" [readonly]="soloLectura"
+                   [attr.aria-invalid]="error('fechaAplicacion') ? 'true' : null" aria-describedby="err-fecha" required />
+            <p id="err-fecha" class="error-campo">{{ error('fechaAplicacion') }}</p>
+          </div>
+          <div class="campo">
+            <label for="hora">Hora de aplicación <span class="meta">(opcional)</span></label>
+            <input id="hora" name="hora" type="time" [(ngModel)]="form.horaAplicacion" [readonly]="soloLectura"
+                   [attr.aria-invalid]="error('horaAplicacion') ? 'true' : null" aria-describedby="hint-hora err-hora" />
+            <p id="hint-hora" class="hint">Recomendada si la posterior se aplica el mismo día que la inicial.</p>
+            <p id="err-hora" class="error-campo">{{ error('horaAplicacion') }}</p>
+          </div>
+        </div>
+
+        <div class="campo">
+          <span class="etiqueta">Responsable</span>
+          <p class="meta" style="margin:0">{{ responsableNombre }} <span class="hint">— se toma de la sesión iniciada.</span></p>
+        </div>
+
+        @if (instrumento(); as instr) {
+          <fieldset class="campo" [disabled]="soloLectura" aria-describedby="err-areas">
+            <legend>Áreas a evaluar <span class="req" aria-hidden="true">*</span></legend>
+            <div class="opciones-inline">
+              @for (a of instr.areas; track a.id) {
+                <label>
+                  <input type="checkbox" [name]="'area-' + a.id" [checked]="form.areaIds.includes(a.id)"
+                         (change)="toggleArea(a.id, $any($event.target).checked)" />
+                  {{ a.nombre }}
+                </label>
+              }
+            </div>
+            <p id="err-areas" class="error-campo" [attr.aria-invalid]="error('areaIds') ? 'true' : null">{{ error('areaIds') }}</p>
+          </fieldset>
+        }
+      </section>
+
+      <!-- Indicadores -->
+      @if (instrumento() && areasSeleccionadas().length) {
+        <section class="card" aria-labelledby="h-indicadores">
+          <div class="card-head">
+            <h2 id="h-indicadores">Indicadores</h2>
+            @if (!soloLectura) {
+              <p class="meta" aria-live="polite">
+                {{ conteo().evaluados }} evaluados · {{ conteo().noEvaluados }} no evaluados · {{ conteo().pendientes }} sin registrar (de {{ conteo().total }})
+              </p>
+            }
+          </div>
+          <p class="hint">{{ ayuda.noEvaluado }}</p>
+          @if (error('respuestas')) { <p class="error-campo error-indicador" tabindex="-1" role="alert">{{ error('respuestas') }}</p> }
+
+          @for (area of areasSeleccionadas(); track area.id) {
+            <h3>{{ area.nombre }}</h3>
+            @for (ind of area.indicadores; track ind.id) {
+              <fieldset class="indicador" [class.invalido]="error('respuestas.' + ind.id)"
+                        [attr.aria-describedby]="'ayuda-ind-' + ind.id + ' err-ind-' + ind.id" [disabled]="soloLectura">
+                <legend><span class="clave">{{ ind.clave }}</span> {{ ind.descripcion }}</legend>
+                <p class="hint" [id]="'ayuda-ind-' + ind.id">{{ ind.ayuda }}</p>
+
+                @if (soloLectura) {
+                  <p><strong>Nivel observado:</strong> {{ etiquetaValor(ind) }}</p>
+                } @else {
+                  <div class="niveles" role="radiogroup" [attr.aria-label]="'Nivel observado en ' + ind.clave">
+                    @for (o of escala(ind)?.opciones; track o.valor) {
+                      <label class="nivel" [title]="o.descripcion || ''">
+                        <input type="radio" [name]="'ind-' + ind.id" [checked]="resp(ind).modo === 'valor' && resp(ind).valor === o.valor"
+                               (change)="elegirValor(ind, o.valor)" />
+                        <span>{{ o.etiqueta }}</span>
+                      </label>
+                    }
+                    <label class="nivel nivel-no-evaluado">
+                      <input type="radio" [name]="'ind-' + ind.id" [checked]="resp(ind).modo === 'no_evaluado'" (change)="elegirNoEvaluado(ind)" />
+                      <span>No evaluado</span>
+                    </label>
+                  </div>
+                  @if (resp(ind).modo !== 'pendiente') {
+                    <button type="button" class="btn-link limpiar" (click)="limpiarRespuesta(ind)">Quitar respuesta</button>
+                  }
+                }
+                <p class="error-campo" [id]="'err-ind-' + ind.id">{{ error('respuestas.' + ind.id) }}</p>
+
+                @if (!soloLectura || resp(ind).observacion || resp(ind).evidencia) {
+                  <details class="notas" [open]="!!(resp(ind).observacion || resp(ind).evidencia)">
+                    <summary>Observación y evidencia pedagógica</summary>
+                    <div class="grid-2">
+                      <div class="campo">
+                        <label [for]="'obs-' + ind.id">Observación</label>
+                        <textarea [id]="'obs-' + ind.id" [name]="'obs-' + ind.id" [ngModel]="resp(ind).observacion"
+                                  (ngModelChange)="setTexto(ind, 'observacion', $event)" [readonly]="soloLectura" maxlength="4000"></textarea>
+                      </div>
+                      <div class="campo">
+                        <label [for]="'evi-' + ind.id">Evidencia</label>
+                        <textarea [id]="'evi-' + ind.id" [name]="'evi-' + ind.id" [ngModel]="resp(ind).evidencia"
+                                  (ngModelChange)="setTexto(ind, 'evidencia', $event)" [readonly]="soloLectura" maxlength="4000"
+                                  placeholder="Ej.: producción del alumno, registro de observación…"></textarea>
+                      </div>
+                    </div>
+                  </details>
+                }
+              </fieldset>
+            }
+          }
+        </section>
+      }
+
+      <!-- Contexto y observaciones -->
+      <section class="card" aria-labelledby="h-contexto">
+        <h2 id="h-contexto">Contexto, apoyos y observaciones</h2>
+        <div class="grid-2">
+          <div class="campo">
+            <label for="contexto">Contexto de aplicación</label>
+            <textarea id="contexto" name="contexto" [(ngModel)]="form.contextoAplicacion" [readonly]="soloLectura" maxlength="4000"
+                      placeholder="Ej.: aula, individual, después del recreo…"></textarea>
+          </div>
+          <div class="campo">
+            <label for="apoyos">Apoyos utilizados</label>
+            <textarea id="apoyos" name="apoyos" [(ngModel)]="form.apoyosUtilizados" [readonly]="soloLectura" maxlength="4000"
+                      placeholder="Ej.: material concreto, lectura en voz alta…"></textarea>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="observaciones">Observaciones generales</label>
+          <textarea id="observaciones" name="observaciones" [(ngModel)]="form.observaciones" [readonly]="soloLectura" maxlength="4000"></textarea>
+        </div>
+        @if (conteo().noEvaluados > 0 || form.justificacionParcial) {
+          <div class="campo">
+            <label for="justificacion">Justificación de evaluación parcial <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="justificacion" name="justificacion" [(ngModel)]="form.justificacionParcial" [readonly]="soloLectura" maxlength="4000"
+                      [attr.aria-invalid]="error('justificacionParcial') ? 'true' : null" aria-describedby="hint-just err-just"></textarea>
+            <p id="hint-just" class="hint">Hay indicadores marcados como «No evaluado». Explique por qué no se aplicaron.</p>
+            <p id="err-just" class="error-campo">{{ error('justificacionParcial') }}</p>
+          </div>
+        }
+      </section>
+
+      <!-- Relación con actividades -->
+      <section class="card" aria-labelledby="h-actividades">
+        <h2 id="h-actividades">Actividades relacionadas <span class="meta">(opcional)</span></h2>
+        <p class="hint">Se guardan como contexto. Completar actividades no modifica los resultados de la evaluación.</p>
+        @if (!actividades().length) {
+          <p class="vacio">No hay actividades asignadas a este alumno.</p>
+        } @else if (soloLectura) {
+          <ul>
+            @for (a of actividades(); track a.asignacionId) { <li>{{ a.titulo }} <span class="meta">({{ a.estado || '—' }})</span></li> }
+          </ul>
+        } @else {
+          <fieldset class="campo" aria-describedby="err-actividades">
+            <legend class="sr-only">Actividades del plan de acción</legend>
+            @for (a of actividades(); track a.asignacionId) {
+              <label class="check-actividad">
+                <input type="checkbox" [name]="'act-' + a.asignacionId" [checked]="form.actividadIds.includes(a.asignacionId)"
+                       (change)="toggleActividad(a.asignacionId, $any($event.target).checked)" />
+                {{ a.titulo }} <span class="meta">({{ a.estado || '—' }})</span>
+              </label>
+            }
+            <p id="err-actividades" class="error-campo">{{ error('actividadIds') }}</p>
+          </fieldset>
+        }
+      </section>
+
+      <!-- Acciones -->
+      <div class="barra-acciones">
+        @if (!soloLectura) {
+          <button type="submit" class="btn btn-secondary" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar borrador' }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="finalizar()">Finalizar evaluación</button>
+        }
+        @if (detalle(); as d) {
+          @if (d.tipo === 'POSTERIOR' && d.estado === 'FINALIZADA' && !d.sustituidaPorId) {
+            <a class="btn btn-primary" [routerLink]="['/alumnos', alumnoId, 'evaluaciones', d.id, 'comparacion']">Comparar con la inicial</a>
+          }
+          @if (d.tipo === 'INICIAL' && d.estado === 'FINALIZADA' && !d.sustituidaPorId && contexto()?.permisos?.puedeRegistrar) {
+            <a class="btn btn-secondary" [routerLink]="['/alumnos', alumnoId, 'evaluaciones', 'nueva']" [queryParams]="{ tipo: 'POSTERIOR', inicial: d.id }">Registrar posterior</a>
+          }
+          @if (puedeCorregir()) {
+            <button type="button" class="btn btn-secondary" [disabled]="guardando()" (click)="crearRevision()">Corregir (crear revisión)</button>
+          }
+          @if (puedeAnular()) {
+            <button type="button" class="btn btn-danger" [disabled]="guardando()" (click)="abrirAnulacion()">
+              {{ d.estado === 'BORRADOR' ? 'Descartar borrador' : 'Anular' }}
+            </button>
+          }
+        }
+      </div>
+    </form>
+
+    @if (modalAnular()) {
+      <div class="modal-overlay" (keydown.escape)="modalAnular.set(false)">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="h-anular" aria-describedby="d-anular">
+          <h2 id="h-anular">{{ detalle()?.estado === 'BORRADOR' ? 'Descartar borrador' : 'Anular evaluación' }}</h2>
+          <p id="d-anular" class="meta">La evaluación no se elimina: queda en el historial como anulada, con el motivo que indique.</p>
+          <div class="campo">
+            <label for="motivo-anulacion">Motivo <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="motivo-anulacion" name="motivo" [(ngModel)]="motivoAnulacion" maxlength="1000"
+                      [attr.aria-invalid]="error('motivo') ? 'true' : null" aria-describedby="err-motivo"></textarea>
+            <p id="err-motivo" class="error-campo">{{ error('motivo') }}</p>
+          </div>
+          <div class="acciones">
+            <button type="button" class="btn btn-secondary" (click)="modalAnular.set(false)">Cancelar</button>
+            <button type="button" class="btn btn-danger" [disabled]="guardando()" (click)="confirmarAnulacion()">
+              {{ guardando() ? 'Procesando…' : 'Confirmar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</main>

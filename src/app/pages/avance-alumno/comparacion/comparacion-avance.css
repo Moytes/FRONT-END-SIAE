@@ -1,0 +1,17 @@
+.selector-par { min-width: 260px; margin: 0; }
+.momentos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.momento { border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.75rem 0.9rem; }
+.momento h3 { margin: 0 0 0.4rem; }
+.momento dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; font-size: 0.875rem; }
+.momento dt { font-weight: 600; color: #4b5563; }
+.momento dd { margin: 0; white-space: pre-line; }
+.conteos { list-style: none; padding: 0; margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.9rem; }
+.conteos li { display: inline-flex; gap: 0.4rem; align-items: center; }
+.escala, .obs, .motivo { display: block; font-size: 0.75rem; margin-top: 0.15rem; }
+td.sin-dato { color: #6b7280; font-style: italic; }
+.interp { border-left: 4px solid #c7d2fe; margin: 0 0 0.75rem; padding: 0.35rem 0.75rem; background: #f8fafc; border-radius: 0 8px 8px 0; }
+.interp p { margin: 0 0 0.25rem; white-space: pre-line; }
+@media (max-width: 640px) {
+  .momentos { grid-template-columns: 1fr; }
+  .selector-par { min-width: 0; width: 100%; }
+}

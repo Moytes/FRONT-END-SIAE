@@ -1,0 +1,25 @@
+.estado-eval { display: flex; gap: 0.4rem; align-items: center; }
+.indicador { border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.75rem 0.85rem; margin-bottom: 0.65rem; }
+.indicador.invalido { border-color: #b91c1c; box-shadow: 0 0 0 1px #b91c1c inset; }
+.indicador legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.25rem; }
+.indicador .clave { display: inline-block; background: #f3f4f6; border-radius: 6px; padding: 0 0.35rem; font-size: 0.75rem; margin-right: 0.25rem; }
+.indicador .hint:empty { display: none; }
+.niveles { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.nivel { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid #d1d5db; border-radius: 8px; padding: 0.4rem 0.65rem;
+  cursor: pointer; font-size: 0.85rem; min-height: 40px; background: #fff; }
+.nivel:has(input:checked) { border-color: #4f46e5; background: #eef2ff; font-weight: 600; }
+.nivel:has(input:focus-visible) { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+.nivel-no-evaluado { border-style: dashed; margin-left: 0.5rem; color: #374151; }
+.nivel-no-evaluado:has(input:checked) { background: #f3f4f6; border-color: #6b7280; }
+.limpiar { font-size: 0.8rem; margin-top: 0.25rem; }
+.notas { margin-top: 0.5rem; font-size: 0.85rem; }
+.notas summary { cursor: pointer; color: #4f46e5; font-weight: 600; }
+.notas .grid-2 { margin-top: 0.5rem; }
+.check-actividad { display: flex; gap: 0.5rem; align-items: center; font-weight: 400; min-height: 36px; }
+.barra-acciones { position: sticky; bottom: 0; background: rgba(255, 255, 255, 0.96); border-top: 1px solid #e5e7eb;
+  padding: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; z-index: 5; }
+@media (max-width: 640px) {
+  .nivel { flex: 1 1 100%; }
+  .nivel-no-evaluado { margin-left: 0; }
+  .barra-acciones .btn { flex: 1 1 45%; justify-content: center; }
+}

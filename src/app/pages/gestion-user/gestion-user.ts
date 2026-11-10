@@ -1,6 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { StudentService } from '../../core/services/student.service';
 import { CatalogService } from '../../core/services/catalog.service';
@@ -19,7 +20,7 @@ import {
 @Component({
   selector: 'app-gestion-user',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './gestion-user.html',
   styleUrl: './gestion-user.css',
 })

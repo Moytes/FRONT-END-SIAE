@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CanalizationService } from '../../core/services/canalization.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { MaterialService } from '../../core/services/material.service';
@@ -21,7 +22,7 @@ import {
 @Component({
   selector: 'app-docente-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <div class="dashboard-container animate-fade-in">
       <header class="dashboard-header">
@@ -109,6 +110,10 @@ import {
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                       Expediente
                     </button>
+                    <a class="btn-action" style="text-decoration: none; margin-left: 0.35rem;" [routerLink]="['/alumnos', student.id, 'avance']"
+                       [attr.aria-label]="'Evaluaciones y avance de ' + student.name + ' ' + student.fatherLastName">
+                      Avance
+                    </a>
                   </td>
                 </tr>
               </tbody>

@@ -1,0 +1,155 @@
+<main class="av-page" aria-labelledby="titulo-instr">
+  <header class="av-header">
+    <div>
+      <h1 id="titulo-instr">Instrumentos de evaluación</h1>
+      <p class="sub">Versiones de instrumentos para las evaluaciones inicial y posterior, y su validación pedagógica por USEBEQ.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="nuevo()">+ Nueva versión de instrumento</button>
+  </header>
+
+  <details class="ayuda">
+    <summary>¿Cómo funcionan las versiones?</summary>
+    <dl>
+      <dt>Versiones congeladas</dt>
+      <dd>Cuando una versión ya tiene evaluaciones, su estructura no puede cambiar. Para modificarla, publique una versión nueva; las evaluaciones anteriores conservan la suya.</dd>
+      <dt>Comparabilidad</dt>
+      <dd>Solo se comparan evaluaciones del mismo instrumento y versión.</dd>
+      <dt>Validación</dt>
+      <dd>Toda versión nace con validación pendiente. Márquela como validada solo con la referencia del oficio o acta de USEBEQ.</dd>
+    </dl>
+  </details>
+
+  <div aria-live="polite">
+    @if (aviso()) { <div class="aviso aviso-ok" role="status">{{ aviso() }}</div> }
+  </div>
+
+  @if (cargando()) {
+    <p class="estado" role="status">Cargando instrumentos…</p>
+  } @else if (sinPermiso()) {
+    <div class="aviso aviso-error" role="alert"><strong>Sin acceso</strong>Su perfil no puede administrar instrumentos.</div>
+  } @else if (error()) {
+    <div class="aviso aviso-error" role="alert">{{ error() }} <button type="button" class="btn-link" (click)="cargar()">Reintentar</button></div>
+  } @else {
+    <section class="card" aria-labelledby="h-lista">
+      <h2 id="h-lista">Versiones registradas</h2>
+      @if (!lista().length) {
+        <p class="vacio">No hay instrumentos. Cree la primera versión.</p>
+      } @else {
+        <div class="tabla-wrap">
+          <table class="responsive">
+            <thead>
+              <tr>
+                <th scope="col">Instrumento</th><th scope="col">Versión</th><th scope="col">Validación</th>
+                <th scope="col">Disponible</th><th scope="col">Evaluaciones</th><th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of lista(); track i.id) {
+                <tr>
+                  <td data-label="Instrumento">
+                    <strong>{{ i.nombre }}</strong> <span class="meta">{{ i.clave }}</span>
+                    @if (i.esDemostracion) { <span class="badge badge-demo">DEMOSTRACIÓN</span> }
+                  </td>
+                  <td data-label="Versión">{{ i.version }}</td>
+                  <td data-label="Validación">
+                    <span class="badge" [ngClass]="i.estadoValidacion === 'VALIDADO' ? 'badge-finalizada' : i.estadoValidacion === 'RETIRADO' ? 'badge-anulada' : 'badge-pendiente'">
+                      {{ estadoLabel[i.estadoValidacion] }}
+                    </span>
+                    @if (i.validadoEn) { <span class="meta"> {{ i.validadoEn | date: 'dd/MM/yyyy' }}</span> }
+                    @if (i.notaValidacion) { <span class="meta nota">{{ i.notaValidacion }}</span> }
+                  </td>
+                  <td data-label="Disponible">{{ i.disponible ? 'Sí' : 'No' }}</td>
+                  <td data-label="Evaluaciones">{{ i.evaluacionesRegistradas ?? 0 }}@if (i.evaluacionesRegistradas) { <span class="meta"> (congelada)</span> }</td>
+                  <td data-label="Acciones">
+                    <div class="acciones-fila">
+                      <button type="button" class="btn-link" (click)="editarEstado(i)">Cambiar estado</button>
+                      <button type="button" class="btn-link" (click)="nuevaVersionDe(i)">Nueva versión a partir de esta</button>
+                      <button type="button" class="btn-link" [attr.aria-expanded]="historialId() === i.id" (click)="verHistorial(i.id)">Historial</button>
+                    </div>
+                  </td>
+                </tr>
+                @if (editandoId() === i.id) {
+                  <tr class="fila-detalle">
+                    <td colspan="6">
+                      <form class="estado-form" (ngSubmit)="guardarEstado(i)" [attr.aria-label]="'Estado de ' + i.nombre + ' versión ' + i.version">
+                        <div class="campo">
+                          <label [for]="'estado-' + i.id">Estado de validación</label>
+                          <select [id]="'estado-' + i.id" name="estado" [(ngModel)]="estadoForm.estado"
+                                  [attr.aria-invalid]="erroresEstado()['estadoValidacion'] ? 'true' : null">
+                            @for (e of estados; track e) { <option [value]="e">{{ estadoLabel[e] }}</option> }
+                          </select>
+                          <p class="error-campo">{{ erroresEstado()['estadoValidacion'] }}</p>
+                        </div>
+                        <div class="campo">
+                          <label [for]="'nota-' + i.id">Referencia o nota de validación</label>
+                          <input type="text" [id]="'nota-' + i.id" name="nota" [(ngModel)]="estadoForm.nota" maxlength="4000"
+                                 [attr.aria-invalid]="erroresEstado()['notaValidacion'] ? 'true' : null"
+                                 placeholder="Ej.: Oficio USEBEQ/…/2026" />
+                          <p class="error-campo">{{ erroresEstado()['notaValidacion'] }}</p>
+                        </div>
+                        <label class="check">
+                          <input type="checkbox" name="disponible" [(ngModel)]="estadoForm.disponible" [disabled]="estadoForm.estado === 'RETIRADO'" />
+                          Disponible para nuevas evaluaciones
+                        </label>
+                        @if (erroresEstado()['general']) { <p class="error-campo" role="alert">{{ erroresEstado()['general'] }}</p> }
+                        <div class="acciones">
+                          <button type="button" class="btn btn-secondary" (click)="editandoId.set(null)">Cancelar</button>
+                          <button type="submit" class="btn btn-primary" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                }
+                @if (historialId() === i.id) {
+                  <tr class="fila-detalle">
+                    <td colspan="6">
+                      @if (!historial().length) { <p class="vacio">Sin movimientos registrados.</p> }
+                      <ul class="historial">
+                        @for (h of historial(); track $index) {
+                          <li>{{ h.fecha | date: 'dd/MM/yyyy HH:mm' }} · {{ h.accion === 'CREAR' ? 'Alta' : 'Cambio de estado' }} · {{ h.usuarioNombre || '—' }}</li>
+                        }
+                      </ul>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (mostrarAlta()) {
+    <section class="card" aria-labelledby="h-alta">
+      <h2 id="h-alta">Nueva versión de instrumento</h2>
+      <p class="hint">
+        Defina la estructura en JSON. Tipos de escala: ORDINAL, DICOTOMICA (2 opciones), NOMINAL (sin dirección) o INTERVALO
+        (diferencia numérica). Dirección: MAYOR_ES_MEJOR, MENOR_ES_MEJOR o SIN_DIRECCION. El orden de las listas es el orden de la escala.
+      </p>
+      @if (mensajeAlta()) { <div class="aviso aviso-info">{{ mensajeAlta() }}</div> }
+      <div class="campo">
+        <label for="json-instrumento">Estructura del instrumento (JSON)</label>
+        <textarea id="json-instrumento" class="json" [(ngModel)]="json" (ngModelChange)="previsualizar()" spellcheck="false"
+                  [attr.aria-invalid]="erroresAlta().length ? 'true' : null" aria-describedby="vista-previa errores-alta"></textarea>
+        <p id="vista-previa" class="meta" aria-live="polite">
+          @if (vistaPrevia(); as v) { {{ v.escalas }} escala(s) · {{ v.areas }} área(s) · {{ v.indicadores }} indicador(es) }
+          @else { JSON inválido }
+        </p>
+      </div>
+      <div id="errores-alta" role="alert">
+        @if (erroresAlta().length) {
+          <ul class="aviso aviso-error lista-errores">
+            @for (e of erroresAlta(); track $index) { <li>@if (e.campo) { <code>{{ e.campo }}</code>: } {{ e.mensaje }}</li> }
+          </ul>
+        }
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secondary" (click)="mostrarAlta.set(false)">Cancelar</button>
+        <button type="button" class="btn btn-primary" [disabled]="guardando() || !vistaPrevia()" (click)="crear()">
+          {{ guardando() ? 'Creando…' : 'Crear versión' }}
+        </button>
+      </div>
+    </section>
+  }
+</main>

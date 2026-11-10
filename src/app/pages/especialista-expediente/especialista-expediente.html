@@ -12,6 +12,7 @@
         <span class="tag" *ngFor="let a of exp.alumno.areasAtencion">{{ a }}</span>
       </div>
     </div>
+    <a class="btn-descargar-pdf" [routerLink]="['/alumnos', alumnoId, 'avance']">Evaluaciones y avance</a>
     <button type="button" class="btn-descargar-pdf" [disabled]="descargandoPdf()" (click)="descargarPdf()">
       {{ descargandoPdf() ? 'Generando PDF...' : '⬇ Descargar expediente en PDF' }}
     </button>
