@@ -1,0 +1,172 @@
+<main class="av-page" aria-labelledby="titulo-comp">
+  <a class="back" [routerLink]="['/alumnos', alumnoId, 'avance']">← Evaluaciones y avance del alumno</a>
+
+  @if (cargando()) {
+    <p class="estado" role="status" aria-live="polite">Cargando comparación…</p>
+  } @else if (sinPermiso()) {
+    <div class="aviso aviso-error" role="alert"><strong>Sin acceso</strong>No tiene permiso para consultar esta comparación.</div>
+  } @else if (error()) {
+    <div class="aviso aviso-error" role="alert">
+      <strong>No se puede mostrar la comparación</strong>{{ error() }}
+      <div class="acciones" style="margin-top:0.5rem"><button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button></div>
+    </div>
+  } @else if (comparacion(); as c) {
+    <header class="av-header">
+      <div>
+        <h1 id="titulo-comp">Comparación antes / después</h1>
+        <span class="alumno-chip"><span class="sr-only">Alumno:</span><span aria-hidden="true">👤</span> {{ c.alumno.nombreCompleto }}</span>
+        <p class="meta">
+          {{ c.instrumento.nombre }} — versión {{ c.instrumento.version }}
+          @if (c.instrumento.esDemostracion) { <span class="badge badge-demo">DEMOSTRACIÓN</span> }
+          @if (c.instrumento.estadoValidacion !== 'VALIDADO') { <span class="badge badge-pendiente">Validación USEBEQ pendiente</span> }
+        </p>
+      </div>
+      @if (pares().length > 1) {
+        <div class="campo selector-par">
+          <label for="par">Par de evaluaciones compatibles</label>
+          <select id="par" [ngModel]="posteriorId" (ngModelChange)="elegirPar($event)">
+            @for (p of pares(); track p.posteriorId) {
+              <option [ngValue]="p.posteriorId">
+                {{ p.inicialFecha | date: 'dd/MM/yyyy' }} → {{ p.posteriorFecha | date: 'dd/MM/yyyy' }} · {{ p.instrumentoNombre }} v{{ p.instrumentoVersion }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+    </header>
+
+    <div class="aviso aviso-info" role="note"><strong>Importante</strong>{{ c.avisoCausalidad }}</div>
+    @if (c.avisoValidacion) { <div class="aviso aviso-alerta" role="note">{{ c.avisoValidacion }}</div> }
+    @if (c.notaRevision) { <div class="aviso aviso-info">{{ c.notaRevision }}</div> }
+
+    <!-- Datos de ambas evaluaciones -->
+    <section class="card" aria-labelledby="h-momentos">
+      <h2 id="h-momentos">Evaluaciones comparadas</h2>
+      <div class="momentos">
+        @for (m of [{ t: 'Inicial', e: c.inicial }, { t: 'Posterior', e: c.posterior }]; track m.t) {
+          <article class="momento">
+            <h3>{{ m.t }} <a class="meta" [routerLink]="['/alumnos', alumnoId, 'evaluaciones', m.e.id]">#{{ m.e.id }}</a></h3>
+            <dl>
+              <dt>Fecha</dt><dd>{{ m.e.fechaAplicacion | date: 'dd/MM/yyyy' }} {{ m.e.horaAplicacion ? m.e.horaAplicacion.slice(0, 5) : '' }}</dd>
+              <dt>Responsable</dt><dd>{{ m.e.responsableNombre || '—' }} ({{ rolLabel(m.e.responsableRol) }})</dd>
+              <dt>Contexto</dt><dd>{{ m.e.contextoAplicacion || '—' }}</dd>
+              <dt>Apoyos</dt><dd>{{ m.e.apoyosUtilizados || '—' }}</dd>
+              <dt>Observaciones</dt><dd>{{ m.e.observaciones || '—' }}</dd>
+              @if (m.e.esParcial) { <dt>Evaluación parcial</dt><dd>{{ m.e.justificacionParcial }}</dd> }
+            </dl>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- Cobertura global (sin puntaje global) -->
+    <section class="card" aria-labelledby="h-cobertura">
+      <h2 id="h-cobertura">Cobertura de la comparación</h2>
+      <p>
+        Se compararon <strong>{{ c.cobertura.indicadoresComparables }}</strong> de <strong>{{ c.cobertura.indicadoresTotales }}</strong>
+        indicadores (los registrados en ambos momentos). No se calcula un puntaje ni un porcentaje global: la metodología del instrumento no lo define.
+      </p>
+      <ul class="conteos">
+        @for (k of cambios; track k) {
+          <li>
+            <span class="cambio" [ngClass]="cambioInfo[k].clase"><span class="simbolo" aria-hidden="true">{{ cambioInfo[k].simbolo }}</span>{{ cambioInfo[k].etiqueta }}</span>
+            <strong>{{ conteoDe(c.cobertura, k) }}</strong>
+          </li>
+        }
+      </ul>
+      <details class="ayuda">
+        <summary>¿Qué significa cada resultado?</summary>
+        <dl>
+          @for (k of cambios; track k) {
+            <dt>{{ cambioInfo[k].simbolo }} {{ cambioInfo[k].etiqueta }}</dt><dd>{{ cambioInfo[k].ayuda }}</dd>
+          }
+          <dt>Comparabilidad</dt><dd>{{ ayuda.comparabilidad }}</dd>
+        </dl>
+      </details>
+    </section>
+
+    <!-- Resultados por área e indicador -->
+    @for (area of c.areas; track area.areaId) {
+      <section class="card" [attr.aria-labelledby]="'h-area-' + area.areaId">
+        <div class="card-head">
+          <h2 [id]="'h-area-' + area.areaId">{{ area.nombre }}</h2>
+          <span class="meta">{{ area.cobertura.indicadoresComparables }} de {{ area.cobertura.indicadoresTotales }} comparables</span>
+        </div>
+        @if (!area.evaluadaEnInicial || !area.evaluadaEnPosterior) {
+          <p class="aviso aviso-alerta">Esta área se evaluó solo en la evaluación {{ area.evaluadaEnInicial ? 'inicial' : 'posterior' }}; no es comparable.</p>
+        }
+        <div class="tabla-wrap">
+          <table class="responsive">
+            <caption class="sr-only">Resultados por indicador en {{ area.nombre }}</caption>
+            <thead>
+              <tr><th scope="col">Indicador</th><th scope="col">Inicial</th><th scope="col">Posterior</th><th scope="col">Resultado</th></tr>
+            </thead>
+            <tbody>
+              @for (i of area.indicadores; track i.indicadorId) {
+                <tr [attr.aria-label]="describir(i)">
+                  <td data-label="Indicador"><strong>{{ i.clave }}</strong> {{ i.descripcion }}
+                    <span class="meta escala">{{ direccionTexto(i.direccion) }}</span></td>
+                  <td data-label="Inicial" [class.sin-dato]="i.inicial.estado !== 'REGISTRADO'">{{ valor(i.inicial) }}
+                    @if (i.inicial.observacion) { <span class="meta obs">“{{ i.inicial.observacion }}”</span> }</td>
+                  <td data-label="Posterior" [class.sin-dato]="i.posterior.estado !== 'REGISTRADO'">{{ valor(i.posterior) }}
+                    @if (i.posterior.observacion) { <span class="meta obs">“{{ i.posterior.observacion }}”</span> }</td>
+                  <td data-label="Resultado">
+                    <span class="cambio" [ngClass]="cambioInfo[i.cambio].clase" [title]="cambioInfo[i.cambio].ayuda">
+                      <span class="simbolo" aria-hidden="true">{{ cambioInfo[i.cambio].simbolo }}</span>{{ cambioInfo[i.cambio].etiqueta }}
+                    </span>
+                    @if (i.diferencia !== null && i.diferencia !== undefined) { <span class="meta">Diferencia: {{ i.diferencia > 0 ? '+' : '' }}{{ i.diferencia }}</span> }
+                    @if (i.motivo) { <span class="meta motivo">{{ i.motivo }}</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- Actividades como contexto -->
+    <section class="card card-separada" aria-labelledby="h-act">
+      <h2 id="h-act">Actividades y plan relacionados (contexto)</h2>
+      <p class="meta">{{ ayuda.avanceVsCumplimiento }}</p>
+      @if (!c.actividadesRelacionadas.length) {
+        <p class="vacio">Ninguna de las dos evaluaciones se relacionó con actividades.</p>
+      } @else {
+        <ul>
+          @for (a of c.actividadesRelacionadas; track a.asignacionId) {
+            <li>{{ a.titulo }} <span class="meta">({{ a.estado || 'sin estado' }}@if (a.fechaCompletado) {, completada el {{ a.fechaCompletado | date: 'dd/MM/yyyy' }}})</span></li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- Interpretación pedagógica -->
+    <section class="card" aria-labelledby="h-interp">
+      <h2 id="h-interp">Interpretación pedagógica</h2>
+      <p class="hint">Redactada por el docente o especialista. Describa lo observado sin diagnósticos ni etiquetas clínicas. Las interpretaciones se conservan; una nueva no borra las anteriores.</p>
+      @for (i of c.interpretaciones; track i.id) {
+        <blockquote class="interp">
+          <p>{{ i.texto }}</p>
+          <footer class="meta">{{ i.autorNombre || '—' }} ({{ rolLabel(i.autorRol) }}) · {{ i.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</footer>
+        </blockquote>
+      } @empty {
+        <p class="vacio">Aún no hay interpretación registrada.</p>
+      }
+
+      @if (contexto()?.permisos?.puedeRegistrar) {
+        <div class="campo">
+          <label for="interp">Agregar interpretación</label>
+          <textarea id="interp" [(ngModel)]="textoInterpretacion" maxlength="4000"
+                    [attr.aria-invalid]="errorInterpretacion() ? 'true' : null" aria-describedby="err-interp"></textarea>
+          <p id="err-interp" class="error-campo" role="alert">{{ errorInterpretacion() }}</p>
+          @if (okInterpretacion()) { <p class="aviso aviso-ok" role="status">{{ okInterpretacion() }}</p> }
+        </div>
+        <div class="acciones">
+          <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="guardarInterpretacion()">
+            {{ guardando() ? 'Guardando…' : 'Guardar interpretación' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</main>

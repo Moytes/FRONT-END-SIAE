@@ -1,5 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+
 import { GestionUser } from './gestion-user';
 
 describe('GestionUser', () => {
@@ -8,7 +12,8 @@ describe('GestionUser', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GestionUser]
+      imports: [GestionUser],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     })
     .compileComponents();
 

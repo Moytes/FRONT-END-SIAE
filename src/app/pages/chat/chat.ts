@@ -110,24 +110,28 @@ export class ChatPage implements OnInit, OnDestroy {
       this.scrollToBottom();
       this.markRead(channel.id);
     } catch {
-      this.error.set('No se pudo cargar el historial.');
+      if (this.activeChannelId() === channel.id) this.error.set('No se pudo cargar el historial.');
     } finally {
-      this.loadingMessages.set(false);
+      if (this.activeChannelId() === channel.id) this.loadingMessages.set(false);
     }
   }
 
   async loadOlder(): Promise<void> {
     const channelId = this.activeChannelId();
     const first = this.messages()[0];
-    if (!channelId || !first) return;
+    if (!channelId || !first || this.loadingMessages()) return;
 
     this.loadingMessages.set(true);
     try {
       const page = await firstValueFrom(this.chat.getMessages(channelId, first.id));
-      this.messages.update(list => [...page, ...list]);
+      if (this.activeChannelId() !== channelId) return;
+      this.messages.update(list => [...page.filter(message => !list.some(existing => existing.id === message.id)), ...list]);
       this.hasOlder.set(page.length === this.pageSize);
+    } catch {
+      if (this.activeChannelId() === channelId)
+        this.error.set('No se pudieron cargar los mensajes anteriores.');
     } finally {
-      this.loadingMessages.set(false);
+      if (this.activeChannelId() === channelId) this.loadingMessages.set(false);
     }
   }
 
@@ -141,7 +145,8 @@ export class ChatPage implements OnInit, OnDestroy {
     try {
       const message = await firstValueFrom(this.chat.sendMessage(channelId, text));
       this.draft = '';
-      this.appendMessage(message);
+      if (this.activeChannelId() === channelId) this.appendMessage(message);
+      else await this.loadChannels();
     } catch (err: any) {
       this.error.set(typeof err?.error?.data === 'string' ? err.error.data : 'No se pudo enviar el mensaje.');
     } finally {

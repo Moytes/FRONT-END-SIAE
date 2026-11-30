@@ -1,3 +1,4 @@
+import { etiquetaSeguimientoTea } from '../../core/utils/tea-etiquetas';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -180,8 +181,8 @@ export class TeaScreeningWizard implements OnInit, OnDestroy {
     }).subscribe({
       next: res => {
         this.saving.set(false);
-        const level = res.data?.alertLevel || 'registrado';
-        alert(`Tamizaje TEA guardado. Nivel de alerta: ${level}`);
+        const seguimiento = etiquetaSeguimientoTea(res.data?.alertLevel);
+        alert(`Tamizaje TEA guardado. Seguimiento sugerido: ${seguimiento}`);
         this.router.navigate(['/especialista']);
       },
       error: err => {

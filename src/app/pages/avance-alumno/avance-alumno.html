@@ -1,0 +1,273 @@
+<main class="av-page" aria-labelledby="titulo-avance">
+  <button type="button" class="btn-link back" (click)="volver()">← Volver</button>
+
+  @if (cargando()) {
+    <p class="estado" role="status" aria-live="polite">Cargando evaluaciones y avance…</p>
+  } @else if (sinPermiso()) {
+    <div class="aviso aviso-error" role="alert">
+      <strong>Sin acceso</strong>
+      No tiene permiso para consultar las evaluaciones de este alumno. Si cree que es un error, solicite la asignación
+      correspondiente al administrador.
+    </div>
+  } @else if (error()) {
+    <div class="aviso aviso-error" role="alert">
+      <strong>No se pudo cargar la información</strong>
+      {{ error() }}
+      <div class="acciones" style="margin-top:0.5rem">
+        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
+      </div>
+    </div>
+  } @else if (resumen(); as r) {
+    <header class="av-header">
+      <div>
+        <h1 id="titulo-avance">Evaluaciones y avance</h1>
+        <span class="alumno-chip"><span aria-hidden="true">👤</span><span class="sr-only">Alumno:</span> {{ r.alumno.nombreCompleto }}</span>
+        <p class="meta">
+          @if (r.alumno.escuelaNombre) { {{ r.alumno.escuelaNombre }} }
+          @if (r.alumno.grupo) { · Grupo {{ r.alumno.grupo }} }
+        </p>
+      </div>
+      @if (r.permisos.puedeRegistrar) {
+        <a class="btn btn-primary" [routerLink]="['/alumnos', alumnoId, 'evaluaciones', 'nueva']">+ Registrar evaluación</a>
+      }
+    </header>
+
+    <details class="ayuda">
+      <summary>¿Cómo se interpreta esta sección?</summary>
+      <dl>
+        <dt>Evaluación inicial</dt><dd>{{ ayuda.inicial }}</dd>
+        <dt>Evaluación posterior</dt><dd>{{ ayuda.posterior }}</dd>
+        <dt>Comparabilidad</dt><dd>{{ ayuda.comparabilidad }}</dd>
+        <dt>Avance y cumplimiento</dt><dd>{{ ayuda.avanceVsCumplimiento }}</dd>
+      </dl>
+    </details>
+
+    <!-- ── D. Resumen de avance ─────────────────────────────────────────── -->
+    <section class="card" aria-labelledby="titulo-resumen">
+      <div class="card-head">
+        <h2 id="titulo-resumen">Resumen de avance pedagógico</h2>
+        <span class="meta">{{ r.evaluacionesFinalizadas }} finalizada(s) · {{ r.borradores }} borrador(es)</span>
+      </div>
+
+      @if (!r.porInstrumento.length) {
+        <p class="vacio">
+          Aún no hay comparaciones válidas. Se necesita una evaluación inicial y una posterior finalizadas con el mismo
+          instrumento.
+        </p>
+      }
+
+      @for (item of r.porInstrumento; track item.instrumento.id) {
+        <article class="instrumento" [attr.aria-labelledby]="'instr-' + item.instrumento.id">
+          <h3 [id]="'instr-' + item.instrumento.id">
+            {{ item.instrumento.nombre }} <span class="meta">versión {{ item.instrumento.version }}</span>
+            @if (item.instrumento.esDemostracion) { <span class="badge badge-demo">DEMOSTRACIÓN</span> }
+            @if (item.instrumento.estadoValidacion !== 'VALIDADO') {
+              <span class="badge badge-pendiente">Validación USEBEQ pendiente</span>
+            }
+          </h3>
+
+          @if (item.ultimaComparacion; as par) {
+            <p class="meta">
+              Última comparación válida: inicial del {{ par.inicialFecha | date: 'dd/MM/yyyy' }} contra posterior del
+              <strong>{{ par.posteriorFecha | date: 'dd/MM/yyyy' }}</strong>.
+              <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', par.posteriorId, 'comparacion']">Ver detalle</a>
+            </p>
+          }
+
+          @if (item.cobertura; as c) {
+            <ul class="conteos" [attr.aria-label]="describirCobertura(c)">
+              <li><span class="cambio cambio-avance"><span class="simbolo" aria-hidden="true">▲</span>Avance</span> <strong>{{ c.avance }}</strong></li>
+              <li><span class="cambio cambio-igual"><span class="simbolo" aria-hidden="true">＝</span>Sin cambio observable</span> <strong>{{ c.sinCambio }}</strong></li>
+              <li><span class="cambio cambio-baja"><span class="simbolo" aria-hidden="true">▼</span>Disminución</span> <strong>{{ c.disminucion }}</strong></li>
+              @if (c.cambioSinDireccion) {
+                <li><span class="cambio cambio-neutro"><span class="simbolo" aria-hidden="true">↔</span>Cambio sin dirección definida</span> <strong>{{ c.cambioSinDireccion }}</strong></li>
+              }
+              <li><span class="cambio cambio-insuficiente"><span class="simbolo" aria-hidden="true">?</span>Información insuficiente</span> <strong>{{ c.informacionInsuficiente }}</strong></li>
+            </ul>
+            <p class="meta">Cobertura: {{ c.indicadoresComparables }} de {{ c.indicadoresTotales }} indicadores registrados en ambos momentos.</p>
+          }
+
+          @if (item.evolucionPorArea.length) {
+            <h4>Evolución por área</h4>
+            <div class="tabla-wrap">
+              <table class="responsive">
+                <caption>Conteo de indicadores por comparación válida, en orden cronológico.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Área</th><th scope="col">Posterior</th><th scope="col">Avance</th>
+                    <th scope="col">Sin cambio</th><th scope="col">Disminución</th><th scope="col">Insuficiente</th>
+                    <th scope="col">Comparables</th><th scope="col"><span class="sr-only">Gráfica</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (area of item.evolucionPorArea; track area.areaId) {
+                    @for (p of area.puntos; track p.posteriorId) {
+                      <tr>
+                        <td data-label="Área">{{ area.nombre }}</td>
+                        <td data-label="Posterior">
+                          <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', p.posteriorId, 'comparacion']">{{ p.posteriorFecha | date: 'dd/MM/yyyy' }}</a>
+                        </td>
+                        <td data-label="Avance">{{ p.cobertura.avance }}</td>
+                        <td data-label="Sin cambio">{{ p.cobertura.sinCambio }}</td>
+                        <td data-label="Disminución">{{ p.cobertura.disminucion }}</td>
+                        <td data-label="Insuficiente">{{ p.cobertura.informacionInsuficiente }}</td>
+                        <td data-label="Comparables">{{ p.cobertura.indicadoresComparables }} / {{ p.cobertura.indicadoresTotales }}</td>
+                        <td data-label="Distribución">
+                          <div class="barra" aria-hidden="true">
+                            <span class="seg seg-avance" [style.width]="ancho(p.cobertura.avance, p.cobertura)"></span>
+                            <span class="seg seg-igual" [style.width]="ancho(p.cobertura.sinCambio + p.cobertura.cambioSinDireccion, p.cobertura)"></span>
+                            <span class="seg seg-baja" [style.width]="ancho(p.cobertura.disminucion, p.cobertura)"></span>
+                            <span class="seg seg-insuf" [style.width]="ancho(p.cobertura.informacionInsuficiente, p.cobertura)"></span>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (item.indicadoresPendientes.length) {
+            <details class="pendientes">
+              <summary>Indicadores pendientes o no evaluados en la última comparación ({{ item.indicadoresPendientes.length }})</summary>
+              <ul>
+                @for (i of item.indicadoresPendientes; track i.indicadorId) {
+                  <li><strong>{{ i.clave }}</strong> · {{ i.areaNombre }} — {{ i.descripcion }} <span class="meta">({{ i.motivo }})</span></li>
+                }
+              </ul>
+            </details>
+          }
+        </article>
+      }
+    </section>
+
+    <!-- Bloque separado: cumplimiento de actividades (no es avance) -->
+    <section class="card card-separada" aria-labelledby="titulo-cumplimiento">
+      <h2 id="titulo-cumplimiento">Cumplimiento de actividades</h2>
+      <p class="meta">{{ r.notaSeparacion }}</p>
+      @if (r.cumplimientoActividades.asignadas === 0) {
+        <p class="vacio">No hay actividades asignadas a este alumno.</p>
+      } @else {
+        <dl class="cumplimiento">
+          <div><dt>Asignadas</dt><dd>{{ r.cumplimientoActividades.asignadas }}</dd></div>
+          <div><dt>Pendientes</dt><dd>{{ r.cumplimientoActividades.pendientes }}</dd></div>
+          <div><dt>En progreso</dt><dd>{{ r.cumplimientoActividades.enProgreso }}</dd></div>
+          <div><dt>Completadas</dt><dd>{{ r.cumplimientoActividades.completadas }}</dd></div>
+          <div><dt>Revisadas por el docente</dt><dd>{{ r.cumplimientoActividades.evaluadas }}</dd></div>
+        </dl>
+      }
+    </section>
+
+    <!-- ── A. Historial ─────────────────────────────────────────────────── -->
+    <section class="card" aria-labelledby="titulo-historial">
+      <div class="card-head">
+        <h2 id="titulo-historial">Historial de evaluaciones</h2>
+      </div>
+
+      <form class="filtros" (ngSubmit)="aplicarFiltro()" aria-label="Filtros del historial">
+        <div class="campo">
+          <label for="f-desde">Desde</label>
+          <input id="f-desde" type="date" name="desde" [(ngModel)]="filtro.desde" />
+        </div>
+        <div class="campo">
+          <label for="f-hasta">Hasta</label>
+          <input id="f-hasta" type="date" name="hasta" [(ngModel)]="filtro.hasta"
+                 [attr.aria-invalid]="errorFiltro() ? 'true' : null" aria-describedby="f-error" />
+        </div>
+        <div class="campo">
+          <label for="f-area">Área</label>
+          <select id="f-area" name="area" [(ngModel)]="filtro.areaId">
+            <option [ngValue]="null">Todas</option>
+            @for (a of areas(); track a.id) { <option [ngValue]="a.id">{{ a.etiqueta }}</option> }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="f-estado">Estado</label>
+          <select id="f-estado" name="estado" [(ngModel)]="filtro.estado">
+            <option value="">Todos</option>
+            @for (e of estados; track e) { <option [value]="e">{{ estadoLabel[e] }}</option> }
+          </select>
+        </div>
+        <div class="acciones filtros-acciones">
+          <button type="submit" class="btn btn-secondary">Filtrar</button>
+          <button type="button" class="btn-link" (click)="limpiarFiltro()">Limpiar</button>
+        </div>
+        <p id="f-error" class="error-campo" role="alert">{{ errorFiltro() }}</p>
+      </form>
+
+      @if (errorPares()) {
+        <div class="aviso aviso-error" role="alert">
+          No se pudieron consultar los pares compatibles.
+          <button type="button" class="btn-link" (click)="cargarPares()">Reintentar</button>
+        </div>
+      }
+
+      @if (cargandoHistorial()) {
+        <p class="estado" role="status">Cargando historial…</p>
+      } @else if (errorHistorial()) {
+        <div class="aviso aviso-error" role="alert">
+          {{ errorHistorial() }}
+          <button type="button" class="btn-link" (click)="cargarHistorial()">Reintentar</button>
+        </div>
+      } @else if (historial(); as h) {
+        @if (!h.items.length) {
+          <p class="vacio">No hay evaluaciones que coincidan con los filtros.</p>
+        } @else {
+          <div class="tabla-wrap">
+            <table class="responsive">
+              <caption>{{ h.total }} evaluación(es), de la más reciente a la más antigua.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Instrumento</th>
+                  <th scope="col">Áreas</th><th scope="col">Responsable</th><th scope="col">Estado</th>
+                  <th scope="col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of h.items; track e.id) {
+                  <tr>
+                    <td data-label="Fecha">{{ e.fechaAplicacion | date: 'dd/MM/yyyy' }} @if (e.horaAplicacion) { <span class="meta">{{ e.horaAplicacion.slice(0, 5) }}</span> }</td>
+                    <td data-label="Tipo">{{ tipoLabel[e.tipo] }}</td>
+                    <td data-label="Instrumento">
+                      {{ e.instrumentoNombre }} <span class="meta">v{{ e.instrumentoVersion }}</span>
+                      @if (e.instrumentoDemostracion) { <span class="badge badge-demo">DEMO</span> }
+                    </td>
+                    <td data-label="Áreas">{{ e.areas.join(', ') || '—' }}</td>
+                    <td data-label="Responsable">{{ e.responsableNombre || '—' }} <span class="meta">({{ rolLabel(e.responsableRol) }})</span></td>
+                    <td data-label="Estado">
+                      <span class="badge" [ngClass]="'badge-' + e.estado.toLowerCase()">{{ estadoLabel[e.estado] }}</span>
+                      @if (e.esParcial) { <span class="badge badge-parcial">Parcial</span> }
+                      @if (e.sustituidaPorId) { <span class="meta">Corregida (ver #{{ e.sustituidaPorId }})</span> }
+                      @if (e.revisionDeId) { <span class="meta">Revisión de #{{ e.revisionDeId }}</span> }
+                    </td>
+                    <td data-label="Acciones">
+                      <div class="acciones-fila">
+                        @if (puedeContinuar(e)) {
+                          <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', e.id]">Continuar borrador</a>
+                        } @else {
+                          <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', e.id]">Consultar</a>
+                        }
+                        @if (puedeComparar(e)) {
+                          <a [routerLink]="['/alumnos', alumnoId, 'evaluaciones', e.id, 'comparacion']">Comparar</a>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (totalPaginas() > 1) {
+            <nav class="paginacion" aria-label="Paginación del historial">
+              <button type="button" class="btn btn-secondary" [disabled]="h.pagina <= 1" (click)="irAPagina(h.pagina - 1)">Anterior</button>
+              <span aria-live="polite">Página {{ h.pagina }} de {{ totalPaginas() }}</span>
+              <button type="button" class="btn btn-secondary" [disabled]="h.pagina >= totalPaginas()" (click)="irAPagina(h.pagina + 1)">Siguiente</button>
+            </nav>
+          }
+        }
+      }
+    </section>
+  }
+</main>

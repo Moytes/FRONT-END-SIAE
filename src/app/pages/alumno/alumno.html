@@ -244,8 +244,8 @@
         </section>
 
         <section class="info-card">
-          <h3>Discapacidades / diagnósticos</h3>
-          <div class="empty-inline" *ngIf="h.disabilities.length === 0">Sin diagnósticos registrados.</div>
+          <h3>Condiciones reportadas (documentación externa)</h3>
+          <div class="empty-inline" *ngIf="h.disabilities.length === 0">Sin condiciones registradas.</div>
           <ul class="simple-list">
             <li *ngFor="let d of h.disabilities">
               {{ d.disabilityName }}

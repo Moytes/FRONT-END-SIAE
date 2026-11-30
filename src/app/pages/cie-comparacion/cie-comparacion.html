@@ -1,0 +1,108 @@
+<div class="cmp-page">
+  <header class="cmp-header">
+    <a class="link-back" [routerLink]="['/especialista/alumnos', alumnoId, 'expediente']">← Expediente</a>
+    <h1>Comparación CIE antes y después</h1>
+    <p *ngIf="data() as d">{{ d.alumnoNombre }} · {{ d.dimensionNombre || ('Dimensión ' + d.dimensionId) }}</p>
+  </header>
+
+  <p class="muted" *ngIf="loading()">Cargando comparación...</p>
+  <div class="error-box" *ngIf="error()">
+    <p>{{ error() }}</p>
+    <a [routerLink]="['/especialista/alumnos', alumnoId, 'expediente']">Volver al expediente</a>
+  </div>
+
+  <ng-container *ngIf="!loading() && data() as d">
+    <!-- Qué se compara -->
+    <section class="cmp-card pair">
+      <div class="pair-side">
+        <span class="pair-tag antes">Antes</span>
+        <strong>{{ momentoLabel(d.antes.momento) }}</strong>
+        <span class="muted">{{ fecha(d.antes.fecha) }} · #{{ d.antes.id }}</span>
+        <label class="pair-select" *ngIf="candidatasAntes().length > 1">
+          Comparar contra
+          <select [value]="d.antes.id" (change)="cambiarAntes($any($event.target).value)">
+            <option *ngFor="let e of candidatasAntes()" [value]="e.id">
+              {{ momentoLabel(e.momento) }} · {{ fecha(e.fecha) }} (#{{ e.id }})
+            </option>
+          </select>
+        </label>
+      </div>
+      <span class="pair-arrow" aria-hidden="true">→</span>
+      <div class="pair-side">
+        <span class="pair-tag despues">Después</span>
+        <strong>{{ momentoLabel(d.despues.momento) }}</strong>
+        <span class="muted">{{ fecha(d.despues.fecha) }} · #{{ d.despues.id }}</span>
+      </div>
+    </section>
+
+    <section class="cmp-card" role="note">
+      Comparación descriptiva de los registros CIE. Los criterios de interpretación requieren validación pedagógica.
+      El avance pedagógico se consulta en Evaluaciones y avance.
+    </section>
+    <section class="stats">
+      <div class="stat"><span class="stat-label">Logrados antes</span><span class="stat-value">{{ d.resumen.logradosAntes }}</span></div>
+      <div class="stat"><span class="stat-label">Logrados después</span><span class="stat-value">{{ d.resumen.logradosDespues }}</span></div>
+      <div class="stat"><span class="stat-label">Subindicadores del catálogo</span><span class="stat-value">{{ d.resumen.totalSubindicadores }}</span></div>
+      <div class="stat"><span class="stat-label">Con información insuficiente</span><span class="stat-value">{{ d.resumen.sinDato }}</span></div>
+    </section>
+
+    <section class="cmp-card">
+      <div class="counts">
+        <span class="chip MEJORO">{{ d.resumen.mejoraron }} mejoraron</span>
+        <span class="chip EMPEORO">{{ d.resumen.empeoraron }} retrocedieron</span>
+        <span class="chip SIN_CAMBIO">{{ d.resumen.sinCambio }} sin cambio</span>
+        <span class="chip SIN_DATO">{{ d.resumen.sinDato }} sin dato</span>
+      </div>
+      <p class="muted note">
+        Las respuestas ausentes se presentan como información insuficiente. Los cambios de nivel de ayuda se muestran como transiciones y se conservan los valores originales.
+      </p>
+    </section>
+
+    <!-- Por indicador -->
+    <section class="cmp-card">
+      <div class="ind-toolbar">
+        <h2>Por indicador</h2>
+        <div class="filtros" role="group" aria-label="Filtrar subindicadores">
+          <button type="button" *ngFor="let f of filtros" [class.active]="filtro() === f.value"
+                  (click)="filtro.set(f.value)">{{ f.label }}</button>
+        </div>
+      </div>
+
+      <p class="muted" *ngIf="!indicadoresFiltrados().length">No hay subindicadores con este filtro.</p>
+
+      <details class="ind" *ngFor="let ind of indicadoresFiltrados()" [open]="filtro() !== 'TODOS'">
+        <summary>
+          <span class="ind-name"><span class="codigo" *ngIf="ind.codigo">{{ ind.codigo }}</span> {{ ind.nombre }}</span>
+          <span>Logrados {{ ind.logradosAntes }} → {{ ind.logradosDespues }} · {{ ind.totalSubindicadores }} subindicadores</span>
+        </summary>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Subindicador</th><th>Antes</th><th>Después</th><th>Cambio</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of ind.subindicadores; trackBy: trackSub">
+                <td><span class="codigo" *ngIf="s.codigo">{{ s.codigo }}</span> {{ s.nombre }}</td>
+                <td>
+                  {{ logradoLabel(s.logradoAntes) }}
+                  <small>{{ ayudaLabel(s.nivelAyudaAntes) }}</small>
+                </td>
+                <td>
+                  {{ logradoLabel(s.logradoDespues) }}
+                  <small>{{ ayudaLabel(s.nivelAyudaDespues) }}</small>
+                </td>
+                <td><span class="chip" [ngClass]="s.cambio">{{ cambioLabel[s.cambio] }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="legend">
+        <span><span class="dot antes"></span> Antes</span>
+        <span><span class="dot despues"></span> Después</span>
+      </div>
+    </section>
+  </ng-container>
+</div>

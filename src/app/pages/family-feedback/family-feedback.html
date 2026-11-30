@@ -1,0 +1,53 @@
+<main class="feedback-page" aria-labelledby="feedback-title">
+  <nav class="top-links" aria-label="Accesos rápidos">
+    <a routerLink="/">← Inicio</a>
+    <a routerLink="/chat">Chat</a>
+    <a routerLink="/ayuda">Ayuda</a>
+  </nav>
+  <h1 id="feedback-title">Retroalimentación para la familia</h1>
+  @if (loading()) { <p role="status">Cargando…</p> }
+  @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  @if (message()) { <p role="status" class="success">{{ message() }}</p> }
+  @if (!loading() && studentName()) {
+    <p class="student"><strong>Alumno</strong> {{ studentName() }}</p>
+    @if (detail(); as data) {
+      <p>{{ data.status === 'BORRADOR' ? 'Borrador' : 'Publicada' }}
+        @if (data.authorName) { · Responsable {{ data.authorName }} }
+        @if (data.publishedAt) { · {{ data.publishedAt | date:'dd/MM/yyyy HH:mm' }} }
+      </p>
+    }
+    @if (editable) {
+      <form (ngSubmit)="save()" #feedbackForm="ngForm">
+        <label for="feedback-subject">Título</label>
+        <input id="feedback-subject" name="title" [(ngModel)]="title" required maxlength="180" [disabled]="busy()" />
+        <label for="feedback-body">Contenido para la familia</label>
+        <textarea id="feedback-body" name="body" [(ngModel)]="body" required maxlength="8000" rows="9" [disabled]="busy()"
+                  aria-describedby="feedback-help"></textarea>
+        <p id="feedback-help">Comparte observaciones educativas y orientaciones comprensibles para la familia.</p>
+        <div class="actions">
+          <button type="submit" [disabled]="busy() || feedbackForm.invalid">{{ busy() ? 'Procesando…' : 'Guardar borrador' }}</button>
+          <button type="button" class="primary" [disabled]="busy() || feedbackForm.invalid" (click)="publish()">Publicar y avisar a la familia</button>
+        </div>
+      </form>
+    } @else if (detail(); as data) {
+      <article><h2>{{ data.title }}</h2><p class="body">{{ data.body }}</p></article>
+    }
+    @if (isSpecialist) {
+      <div class="actions">
+        <a [routerLink]="['/especialista/alumnos', studentId, 'expediente']">Expediente del alumno</a>
+        @if (detail()) {
+          <a [routerLink]="['/especialista/alumnos', studentId, 'retroalimentacion']">Borradores e historial</a>
+        }
+      </div>
+      @if (items().length) {
+        <h2>Mis retroalimentaciones</h2>
+        <ul>
+          @for (item of items(); track item.id) {
+            <li><button type="button" (click)="open(item.id)">{{ item.title }} · {{ item.status === 'BORRADOR' ? 'Borrador' : 'Publicada' }} · {{ item.createdAt | date:'dd/MM/yyyy' }}</button></li>
+          }
+        </ul>
+      }
+      @if (detail() && !busy()) { <button type="button" (click)="newDraft()">Nueva retroalimentación</button> }
+    }
+  }
+</main>

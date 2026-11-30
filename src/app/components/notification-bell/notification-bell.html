@@ -1,0 +1,45 @@
+<div class="notification-bar" (keydown.escape)="open.set(false)">
+  <a routerLink="/ayuda" class="help-link" aria-label="Ayuda">Ayuda</a>
+  <button type="button" class="bell" [attr.aria-expanded]="open()" aria-controls="notification-panel"
+          (click)="toggle()" aria-label="Notificaciones">
+    <span aria-hidden="true">🔔</span> Notificaciones
+    @if (service.page().unread > 0) {
+      <span class="count" aria-live="polite">{{ service.page().unread }} sin leer</span>
+    }
+  </button>
+  @if (open()) {
+    <section id="notification-panel" class="notification-panel" aria-label="Historial de notificaciones">
+      <header><h2>Notificaciones</h2><button type="button" (click)="open.set(false)" aria-label="Cerrar notificaciones">Cerrar</button></header>
+      @if (service.loading()) { <p role="status">Cargando…</p> }
+      @if (service.error()) {
+        <p role="alert">{{ service.error() }}</p>
+        <button type="button" (click)="service.refresh()">Reintentar</button>
+      }
+      @if (actionError()) { <p role="alert">{{ actionError() }}</p> }
+      <ul>
+        @for (item of service.page().items; track item.id) {
+          <li [class.unread]="!item.read">
+            <strong>{{ item.title }}</strong>
+            <span class="read-state">{{ item.read ? 'Leída' : 'Sin leer' }}</span>
+            <p>{{ item.message }}</p>
+            <small>{{ item.created_at | date:'dd/MM/yyyy HH:mm' }}</small>
+            @if (item.read_at) { <small>Leída el {{ item.read_at | date:'dd/MM/yyyy HH:mm' }}</small> }
+            <div class="actions">
+              @if (item.destination_url) { <button type="button" (click)="view(item)">{{ etiquetaEnlace(item) }}</button> }
+              @if (!item.read) { <button type="button" [disabled]="busy()" (click)="read(item)">Marcar como leída</button> }
+            </div>
+          </li>
+        } @empty {
+          @if (!service.loading() && !service.error()) { <li>No tienes notificaciones.</li> }
+        }
+      </ul>
+      <footer>
+        <button type="button" [disabled]="service.page().page <= 1 || service.loading()"
+                (click)="service.refresh(service.page().page - 1)">Anterior</button>
+        <span>Página {{ service.page().page }}</span>
+        <button type="button" [disabled]="service.page().page * service.page().pageSize >= service.page().total || service.loading()"
+                (click)="service.refresh(service.page().page + 1)">Siguiente</button>
+      </footer>
+    </section>
+  }
+</div>

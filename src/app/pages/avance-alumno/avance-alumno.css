@@ -1,0 +1,26 @@
+.instrumento { border-top: 1px solid #f3f4f6; padding-top: 0.75rem; margin-top: 0.75rem; }
+.instrumento:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+.instrumento h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.instrumento h4 { font-size: 0.9rem; margin: 0.85rem 0 0.4rem; }
+.conteos { list-style: none; padding: 0; margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.9rem; }
+.conteos li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.barra { display: flex; height: 10px; min-width: 80px; border-radius: 999px; overflow: hidden; background: #f3f4f6; }
+.seg-avance { background: #16a34a; }
+.seg-igual { background: #9ca3af; }
+.seg-baja { background: #ea580c; }
+.seg-insuf { background: repeating-linear-gradient(45deg, #e5e7eb, #e5e7eb 3px, #fff 3px, #fff 6px); }
+.pendientes { margin-top: 0.6rem; font-size: 0.875rem; }
+.pendientes summary { cursor: pointer; font-weight: 600; color: #4f46e5; }
+.pendientes ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+.cumplimiento { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; margin: 0.5rem 0 0; }
+.cumplimiento div { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.5rem 0.7rem; }
+.cumplimiento dt { font-size: 0.75rem; color: #4b5563; }
+.cumplimiento dd { margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 700; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 0.85rem; align-items: end; margin-bottom: 0.5rem; }
+.filtros .campo { margin-bottom: 0.5rem; }
+.filtros-acciones { align-items: center; margin-bottom: 0.5rem; }
+.filtros .error-campo { grid-column: 1 / -1; min-height: 0; }
+.acciones-fila { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.acciones-fila a { color: #4f46e5; font-weight: 600; text-decoration: none; }
+.acciones-fila a:hover { text-decoration: underline; }
+.paginacion { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }

@@ -23,7 +23,12 @@ export type PermissionKey =
   | 'GESTION_GRUPOS'
   | 'GESTION_ESCUELAS'
   | 'ADMIN'
-  | 'PORTAL_ALUMNO';
+  | 'PORTAL_ALUMNO'
+  // Evaluaciones y avance por alumno (fase 3). El backend valida además el alcance sobre
+  // cada alumno; estas claves solo controlan la navegación.
+  | 'AVANCE_CONSULTA'
+  | 'AVANCE_REGISTRO'
+  | 'GESTION_INSTRUMENTOS';
 
 // Map backend roles → frontend permission keys
 function rolesPermissions(role: UserRole): PermissionKey[] {
@@ -33,7 +38,10 @@ function rolesPermissions(role: UserRole): PermissionKey[] {
       // formulario de alta/edición de alumno, y StudentController.CreateStudent/UpdateStudent
       // son [Authorize(Roles="ADMIN")] en el backend, así que sin esto ADMIN no podía
       // crear alumnos desde ninguna pantalla.
-      return ['ADMIN', 'GESTION_GRUPOS', 'GESTION_ESCUELAS', 'LECTURA_ALUMNO'];
+      // AVANCE_CONSULTA: consulta institucional (USEBEQ), solo lectura. El backend la habilita
+      // únicamente si el perfil ADMIN está configurado en EvaluacionesPedagogicas:Perfiles.
+      return ['ADMIN', 'GESTION_GRUPOS', 'GESTION_ESCUELAS', 'LECTURA_ALUMNO', 'AVANCE_CONSULTA',
+        'GESTION_INSTRUMENTOS'];
     case UserRole.ESPECIALISTA:
       // Un solo rol para los 3 tipos de especialista (ver UserRole): cada endpoint clínico
       // que se restringió alguna vez a un solo tipo terminó necesitando abrirse a los 3, así
@@ -42,10 +50,11 @@ function rolesPermissions(role: UserRole): PermissionKey[] {
       // "especialidad" (CurrentUser.especialidad) solo decide dónde aterriza por defecto.
       return [
         'COMUNICACION', 'PSICOLOGIA', 'APRENDIZAJE',
-        'REPORTES', 'LECTURA_ALUMNO', 'PLAN_ACCION', 'GESTION_ACTIVIDADES', 'APLICACION'
+        'REPORTES', 'LECTURA_ALUMNO', 'PLAN_ACCION', 'GESTION_ACTIVIDADES', 'APLICACION',
+        'AVANCE_CONSULTA', 'AVANCE_REGISTRO'
       ];
     case UserRole.DOCENTE:
-      return ['APLICACION', 'LECTURA_ALUMNO'];
+      return ['APLICACION', 'LECTURA_ALUMNO', 'AVANCE_CONSULTA', 'AVANCE_REGISTRO'];
     case UserRole.TUTOR:
       return ['PORTAL_ALUMNO'];
     default:

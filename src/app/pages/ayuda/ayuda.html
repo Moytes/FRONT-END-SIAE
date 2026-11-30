@@ -1,0 +1,30 @@
+<div class="ayuda-container">
+  <header class="ayuda-header">
+    <h1>Ayuda</h1>
+    <p>Guía rápida para tu perfil: <strong>{{ nombrePerfil() }}</strong>.</p>
+  </header>
+
+  <nav class="ayuda-indice" aria-label="Temas de ayuda">
+    @for (s of secciones(); track s.id) {
+      <button type="button" (click)="ir(s.id)">{{ s.titulo }}</button>
+    }
+  </nav>
+
+  @for (s of secciones(); track s.id) {
+    <section class="ayuda-seccion" [id]="s.id">
+      <h2>{{ s.titulo }}</h2>
+      <p>{{ s.resumen }}</p>
+      <ol>
+        @for (paso of s.pasos; track $index) {
+          <li>{{ paso }}</li>
+        }
+      </ol>
+      @if (s.nota) {
+        <p class="ayuda-nota">{{ s.nota }}</p>
+      }
+      @if (s.enlace) {
+        <a class="ayuda-enlace" [routerLink]="s.enlace.ruta">{{ s.enlace.texto }}</a>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,12 @@
+.acciones-fila { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.nota { display: block; font-size: 0.75rem; }
+.fila-detalle td { background: #f8fafc; }
+.estado-form { display: grid; grid-template-columns: 1fr 2fr; gap: 0 1rem; align-items: start; }
+.estado-form .check, .estado-form .acciones, .estado-form > .error-campo { grid-column: 1 / -1; }
+.check { display: flex; gap: 0.5rem; align-items: center; font-size: 0.875rem; margin-bottom: 0.5rem; }
+.historial { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; }
+textarea.json { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; min-height: 360px; }
+.lista-errores { padding-left: 1.6rem; }
+@media (max-width: 640px) {
+  .estado-form { grid-template-columns: 1fr; }
+}

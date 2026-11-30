@@ -42,6 +42,8 @@ type AttendCanalizationForm = Omit<AttendCanalizationRequest, 'derivarAreaId'> &
         <div class="header-actions">
           <a class="header-link" routerLink="/reportes-especialista" [queryParams]="{tab: 'tea'}">Monitor TEA</a>
           <a class="header-link" routerLink="/reportes-especialista">Centro de Reportes</a>
+          <a class="header-link" routerLink="/chat">Chat</a>
+          <a class="header-link" routerLink="/ayuda">Ayuda</a>
           <div class="user-chip" *ngIf="currentUser as user">
             <img class="avatar-img" [src]="user.avatarUrl || 'https://api.dicebear.com/7.x/initials/svg?seed=' + user.name + '+' + user.fatherLastName" alt="Avatar de {{ user.name }}">
             <span class="user-name">{{ user.name }} {{ user.fatherLastName }}</span>
@@ -310,7 +312,7 @@ type AttendCanalizationForm = Omit<AttendCanalizationRequest, 'derivarAreaId'> &
             </div>
 
             <div class="form-group">
-              <label for="observacionesClinicas">Observaciones Clínicas Iniciales</label>
+              <label for="observacionesClinicas">Observaciones Pedagógicas Iniciales</label>
               <textarea id="observacionesClinicas" name="observacionesClinicas" [(ngModel)]="canalizationForm.observacionesClinicas"
                         class="form-input clinical-notes" rows="5"
                         placeholder="Describe hallazgos iniciales, antecedentes relevantes y acciones sugeridas..."></textarea>
@@ -493,11 +495,12 @@ type AttendCanalizationForm = Omit<AttendCanalizationRequest, 'derivarAreaId'> &
       padding: 1.5rem 1.75rem;
       border-radius: 16px;
       background: #ffffff;
-      border: 1px solid #e5e7eb;
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #4f46e5;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
-    .header-text h1 { margin: 0 0 0.4rem; font-weight: 800; color: #111111; font-size: 1.75rem; }
-    .header-text p { margin: 0; color: #4b5563; }
+    .header-text h1 { margin: 0 0 0.4rem; font-weight: 800; color: #1e293b; font-size: 1.75rem; }
+    .header-text p { margin: 0; color: #475569; }
     .header-actions { display: flex; align-items: center; gap: 0.85rem; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
     .header-link {
       padding: 0.45rem 0.85rem; border-radius: 8px; background: #f5f3ff; color: #5b21b6;
@@ -548,8 +551,8 @@ type AttendCanalizationForm = Omit<AttendCanalizationRequest, 'derivarAreaId'> &
     .link-action { text-decoration: none; display: inline-flex; align-items: center; color: inherit; }
     .estado-select { font-size: 0.8rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid #d1d5db; margin-right: 0.35rem; }
     .actions-cell { white-space: nowrap; }
-    .btn-primary { background: #f59e0b; color: white; border: none; padding: 0.6rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
-    .btn-primary:hover:not(:disabled) { background: #d97706; transform: translateY(-1px); }
+    .btn-primary { background: #4f46e5; color: white; border: none; padding: 0.6rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+    .btn-primary:hover:not(:disabled) { background: #4338ca; transform: translateY(-1px); }
     .btn-primary:active:not(:disabled) { transform: translateY(0); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-ghost { background: transparent; border: 1px solid #d1d5db; padding: 0.6rem 1.1rem; border-radius: 8px; cursor: pointer; }

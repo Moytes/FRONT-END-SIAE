@@ -1,7 +1,7 @@
 {
-  "name": "SIAE - Sistema Integral de Administración Educativa",
+  "name": "SIAE - Sistema Institucional de Apoyo Educativo",
   "short_name": "SIAE",
-  "description": "Sistema Integral de Administración Educativa - USEBEQ",
+  "description": "Sistema Institucional de Apoyo Educativo - USEBEQ",
   "display": "standalone",
   "orientation": "any",
   "scope": "./",

@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
+import { feedbackUnsavedGuard } from './pages/family-feedback/family-feedback';
+import { confirmarSalidaGuard } from './pages/avance-alumno/avance-shared';
 
 export const routes: Routes = [
     {
@@ -77,6 +79,19 @@ export const routes: Routes = [
                     import('./pages/especialista-expediente/especialista-expediente').then(m => m.EspecialistaExpediente)
             },
             {
+                path: 'especialista/alumnos/:id/cie/nueva',
+                canActivate: [roleGuard],
+                canDeactivate: [confirmarSalidaGuard],
+                data: { permission: 'PLAN_ACCION' },
+                loadComponent: () => import('./pages/cie-evaluacion/cie-evaluacion').then(m => m.CieEvaluacion)
+            },
+            {
+                path: 'especialista/alumnos/:id/cie/comparar/:despuesId',
+                canActivate: [roleGuard],
+                data: { permission: 'PLAN_ACCION' },
+                loadComponent: () => import('./pages/cie-comparacion/cie-comparacion').then(m => m.CieComparacionPage)
+            },
+            {
                 path: 'especialista/evaluaciones/nueva',
                 canActivate: [roleGuard],
                 data: { permission: 'PLAN_ACCION' },
@@ -92,12 +107,71 @@ export const routes: Routes = [
                     import('./pages/psychoeducational-assessment-wizard/psychoeducational-assessment-wizard')
                         .then(m => m.PsychoeducationalAssessmentWizard)
             },
+            // ── Evaluaciones y avance por alumno (fase 3) ──────────────────────
+            {
+                // Alta y validación de instrumentos (USEBEQ)
+                path: 'evaluaciones/instrumentos',
+                canActivate: [roleGuard],
+                data: { permission: 'GESTION_INSTRUMENTOS' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/instrumentos/instrumentos-admin').then(m => m.InstrumentosAdmin)
+            },
+            {
+                path: 'alumnos/:id/avance',
+                canActivate: [roleGuard],
+                data: { permission: 'AVANCE_CONSULTA' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/avance-alumno').then(m => m.AvanceAlumno)
+            },
+            {
+                path: 'alumnos/:id/evaluaciones/nueva',
+                canActivate: [roleGuard],
+                canDeactivate: [confirmarSalidaGuard],
+                data: { permission: 'AVANCE_REGISTRO' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/evaluacion-form/evaluacion-form').then(m => m.EvaluacionForm)
+            },
+            {
+                path: 'alumnos/:id/evaluaciones/:evalId/comparacion',
+                canActivate: [roleGuard],
+                data: { permission: 'AVANCE_CONSULTA' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/comparacion/comparacion-avance').then(m => m.ComparacionAvance)
+            },
+            {
+                path: 'alumnos/:id/evaluaciones/:evalId',
+                canActivate: [roleGuard],
+                canDeactivate: [confirmarSalidaGuard],
+                data: { permission: 'AVANCE_CONSULTA' },
+                loadComponent: () =>
+                    import('./pages/avance-alumno/evaluacion-form/evaluacion-form').then(m => m.EvaluacionForm)
+            },
             {
                 path: 'alumno',
                 canActivate: [authGuard, roleGuard],
                 data: { permission: 'PORTAL_ALUMNO' },
                 loadComponent: () =>
                     import('./pages/alumno/alumno').then(m => m.AlumnoPage)
+            },
+            {
+                path: 'especialista/alumnos/:id/retroalimentacion',
+                canActivate: [roleGuard],
+                canDeactivate: [feedbackUnsavedGuard],
+                data: { roles: [5] },
+                loadComponent: () => import('./pages/family-feedback/family-feedback').then(m => m.FamilyFeedbackPage)
+            },
+            {
+                path: 'retroalimentacion/:feedbackId',
+                canActivate: [roleGuard],
+                canDeactivate: [feedbackUnsavedGuard],
+                data: { roles: [5, 9] },
+                loadComponent: () => import('./pages/family-feedback/family-feedback').then(m => m.FamilyFeedbackPage)
+            },
+            {
+                // Ayuda por perfil: el contenido se filtra por rol dentro del componente
+                path: 'ayuda',
+                loadComponent: () =>
+                    import('./pages/ayuda/ayuda').then(m => m.Ayuda)
             },
             {
                 path: 'perfil',
