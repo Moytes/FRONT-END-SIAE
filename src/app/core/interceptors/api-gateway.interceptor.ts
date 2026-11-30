@@ -64,7 +64,9 @@ export const apiGatewayInterceptor: HttpInterceptorFn = (req, next) => {
       if (error.status === 401 && intOpCode === 'ID_401') {
         localStorage.removeItem('SIAE_JWT_TOKEN');
         localStorage.removeItem('SIAE_USER_SESSION');
-        router.navigate(['/login']);
+        router.navigate(['/login'], {
+          queryParams: /^\/retroalimentacion\/\d+$/.test(router.url) ? { returnUrl: router.url } : undefined
+        });
       }
 
       if (error.status === 429 || intOpCode === 'GW_429') {

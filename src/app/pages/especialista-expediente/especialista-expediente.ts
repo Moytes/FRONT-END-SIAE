@@ -1,3 +1,4 @@
+import { etiquetaSeguimientoTea } from '../../core/utils/tea-etiquetas';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +12,8 @@ import {
   ExpedienteDto,
   ExpedienteActividad
 } from '../../core/models/api-models';
+import { CieService } from '../../core/services/cie.service';
+import { CIEEvaluationListItem } from '../../core/models/api-models';
 import { AssignmentService } from '../../core/services/assignment.service';
 
 @Component({
@@ -21,10 +24,15 @@ import { AssignmentService } from '../../core/services/assignment.service';
   styleUrl: './especialista-expediente.css'
 })
 export class EspecialistaExpediente implements OnInit {
+  readonly etiquetaSeguimiento = etiquetaSeguimientoTea;
+
   private route = inject(ActivatedRoute);
   private expedienteService = inject(ExpedienteService);
   private sessionService = inject(SessionService);
   private catalogService = inject(CatalogService);
+  private cieService = inject(CieService);
+  cieEvaluaciones = signal<CIEEvaluationListItem[]>([]);
+  cieError = signal('');
   private assignmentService = inject(AssignmentService);
 
   Status = CanalizationStatus;
@@ -42,8 +50,17 @@ export class EspecialistaExpediente implements OnInit {
 
   descargandoPdf = signal(false);
 
+  cargarCie(): void {
+    this.cieError.set('');
+    this.cieService.getEvaluations(this.alumnoId).subscribe({
+      next: items => this.cieEvaluaciones.set(items),
+      error: () => this.cieError.set('No se pudo cargar el historial CIE.')
+    });
+  }
+
   ngOnInit(): void {
     this.alumnoId = this.route.snapshot.paramMap.get('id') || '';
+    this.cargarCie();
     if (!this.alumnoId) {
       this.error.set('Alumno no especificado.');
       this.loading.set(false);
@@ -89,7 +106,7 @@ export class EspecialistaExpediente implements OnInit {
         }
       },
       error: () => {
-        this.error.set('No se pudo cargar el expediente clínico.');
+        this.error.set('No se pudo cargar el expediente del alumno.');
         this.loading.set(false);
       }
     });

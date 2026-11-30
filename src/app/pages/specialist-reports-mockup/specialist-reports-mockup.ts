@@ -310,9 +310,9 @@ export class SpecialistReportsMockup implements OnInit, AfterViewInit, OnDestroy
 
   getAlertLevelLabel(level: AlertLevel): string {
     const map: Record<AlertLevel, string> = {
-      [AlertLevel.LOW]: 'ALERTA BAJA',
-      [AlertLevel.MEDIUM]: 'ALERTA MEDIA',
-      [AlertLevel.HIGH]: 'ALERTA ALTA'
+      [AlertLevel.LOW]: 'SEGUIMIENTO REGULAR',
+      [AlertLevel.MEDIUM]: 'SEGUIMIENTO CERCANO',
+      [AlertLevel.HIGH]: 'SEGUIMIENTO PRIORITARIO'
     };
     return map[level] ?? '—';
   }
@@ -321,9 +321,9 @@ export class SpecialistReportsMockup implements OnInit, AfterViewInit, OnDestroy
     const fromDb = (alert.contextoObs || alert.observaciones || '').trim();
     if (fromDb) return fromDb;
     const map: Record<AlertLevel, string> = {
-      [AlertLevel.LOW]: 'Screening con indicadores leves; se recomienda seguimiento de rutina.',
-      [AlertLevel.MEDIUM]: 'Se detectaron indicadores que ameritan seguimiento cercano y notificación al equipo.',
-      [AlertLevel.HIGH]: 'Se detectaron indicadores críticos que requieren atención inmediata y agendar cita.'
+      [AlertLevel.LOW]: 'Tamizaje con indicadores leves; se recomienda seguimiento regular.',
+      [AlertLevel.MEDIUM]: 'Se observaron indicadores que ameritan seguimiento cercano y comunicación con el equipo.',
+      [AlertLevel.HIGH]: 'Se observaron indicadores que ameritan seguimiento prioritario; se sugiere agendar una cita.'
     };
     return map[alert.alertLevel] ?? '';
   }
@@ -459,7 +459,7 @@ export class SpecialistReportsMockup implements OnInit, AfterViewInit, OnDestroy
         const screeningId = alert.id;
         this.closeAppointmentModal();
         if (screeningId) {
-          this.teaService.updateSeguimiento(screeningId, 'RESUELTA', 'Cita agendada desde alerta crítica.').subscribe({
+          this.teaService.updateSeguimiento(screeningId, 'RESUELTA', 'Cita agendada desde seguimiento prioritario.').subscribe({
             next: () => this.loadData(),
             error: () => this.loadData()
           });

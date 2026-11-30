@@ -877,10 +877,101 @@ export interface CIEEvaluationListItem {
   evaluadorId: string;
   cicloId: number;
   dimensionId: number;
+  dimensionNombre?: string;
   fecha: string;
   observaciones?: string;
   estado: string;
+  /** Antes/después: INICIAL (antes), SEGUIMIENTO o FINAL (después). */
+  momento: CieMomento;
+  /** Evaluación contra la que se compara una de SEGUIMIENTO/FINAL. */
+  evaluacionBaseId?: number | null;
   createdAt: string;
+}
+
+export type CieMomento = 'INICIAL' | 'SEGUIMIENTO' | 'FINAL';
+export type CieCambio = 'MEJORO' | 'EMPEORO' | 'SIN_CAMBIO' | 'SIN_DATO';
+
+export interface CreateCieEvaluationRequest {
+  clientRequestId?: string;
+  respuestas?: CieRespuestaInput[];
+  alumnoId: string;
+  cicloId: number;
+  dimensionId: number;
+  observaciones?: string;
+  momento: CieMomento;
+  /** Si se omite en SEGUIMIENTO/FINAL, el backend usa la INICIAL más reciente. */
+  evaluacionBaseId?: number | null;
+}
+
+export interface CieRespuestaInput {
+  subindicadorId: number;
+  logrado: boolean | null;
+  /** 0 = sin ayuda … 4 = máxima ayuda. */
+  nivelAyuda: number | null;
+  observacion?: string;
+}
+
+export interface CieEvaluacionInfo {
+  id: number;
+  alumnoId: string;
+  alumnoNombre: string;
+  cicloId: number;
+  dimensionId: number;
+  dimensionNombre?: string;
+  fecha: string;
+  estado: string;
+  momento: CieMomento;
+  evaluacionBaseId?: number | null;
+  createdAt: string;
+}
+
+export interface CieComparacion {
+  alumnoId: string;
+  alumnoNombre: string;
+  dimensionId: number;
+  dimensionNombre?: string;
+  antes: CieEvaluacionInfo;
+  despues: CieEvaluacionInfo;
+  resumen: CieComparacionResumen;
+  indicadores: CieComparacionIndicador[];
+}
+
+export interface CieComparacionResumen {
+  totalSubindicadores: number;
+  logradosAntes: number;
+  logradosDespues: number;
+  porcentajeAntes: number | null;
+  porcentajeDespues: number | null;
+  diferenciaPuntos: number | null;
+  promedioAyudaAntes?: number | null;
+  promedioAyudaDespues?: number | null;
+  mejoraron: number;
+  empeoraron: number;
+  sinCambio: number;
+  sinDato: number;
+}
+
+export interface CieComparacionIndicador {
+  indicadorId: number;
+  codigo?: string;
+  nombre: string;
+  totalSubindicadores: number;
+  logradosAntes: number;
+  logradosDespues: number;
+  porcentajeAntes: number | null;
+  porcentajeDespues: number | null;
+  subindicadores: CieComparacionSubindicador[];
+}
+
+export interface CieComparacionSubindicador {
+  subindicadorId: number;
+  codigo?: string;
+  nombre: string;
+  logradoAntes?: boolean | null;
+  logradoDespues?: boolean | null;
+  nivelAyudaAntes?: number | null;
+  nivelAyudaDespues?: number | null;
+  cambio: CieCambio;
 }
 
 // ================================================================

@@ -20,7 +20,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         // Token expired or invalid — clear session and redirect to login
         localStorage.removeItem('SIAE_JWT_TOKEN');
         localStorage.removeItem('SIAE_USER_SESSION');
-        router.navigate(['/login']);
+        router.navigate(['/login'], {
+          queryParams: /^\/retroalimentacion\/\d+$/.test(router.url) ? { returnUrl: router.url } : undefined
+        });
       }
       return throwError(() => error);
     })

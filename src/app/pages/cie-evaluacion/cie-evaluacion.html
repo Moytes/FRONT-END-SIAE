@@ -1,0 +1,100 @@
+<div class="cie-page">
+  <header class="cie-header">
+    <div>
+      <a class="link-back" [routerLink]="['/especialista/alumnos', alumnoId, 'expediente']">← Expediente</a>
+      <h1>Nueva evaluación CIE</h1>
+      <p>{{ alumnoNombre() || 'Alumno' }}</p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="muted" *ngIf="loading()">Cargando catálogo...</p>
+
+  <ng-container *ngIf="!loading() && dimensiones().length">
+    <section class="cie-card">
+      <h2>Datos de la evaluación</h2>
+      <p class="muted" *ngIf="creadaId() !== null">
+        La evaluación ya se creó; solo falta guardar las respuestas, así que estos datos ya no se pueden cambiar.
+      </p>
+      <div class="grid two">
+        <label>Ciclo escolar
+          <select [ngModel]="cicloId()" (ngModelChange)="cicloId.set($event)" [disabled]="creadaId() !== null">
+            <option *ngFor="let y of schoolYears()" [value]="y.id">{{ y.name }}</option>
+          </select>
+        </label>
+        <label>Dimensión
+          <select [ngModel]="dimensionId()" (ngModelChange)="selectDimension($event)" [disabled]="creadaId() !== null">
+            <option *ngFor="let d of dimensiones()" [ngValue]="d.id">{{ d.nombre }}</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="momentos" [disabled]="creadaId() !== null">
+        <legend>Momento</legend>
+        <label *ngFor="let m of momentos" class="momento" [class.active]="momento() === m.value">
+          <input type="radio" name="momento" [value]="m.value" [checked]="momento() === m.value"
+                 (change)="selectMomento(m.value)">
+          <span class="momento-label">{{ m.label }}</span>
+          <span class="momento-hint">{{ m.hint }}</span>
+        </label>
+      </fieldset>
+
+      <div *ngIf="momento() !== 'INICIAL'" class="base">
+        <label>Comparar contra
+          <select [ngModel]="baseId()" (ngModelChange)="baseId.set($event)" [disabled]="creadaId() !== null">
+            <option [ngValue]="null" [disabled]="!hayInicial()">Automático: la evaluación inicial más reciente</option>
+            <option *ngFor="let e of basesDisponibles()" [ngValue]="e.id">{{ etiquetaBase(e) }}</option>
+          </select>
+        </label>
+        <p class="warn" *ngIf="!basesDisponibles().length">
+          Este alumno no tiene una evaluación inicial en esta dimensión. Registra primero la inicial.
+        </p>
+      </div>
+
+      <label class="full">Observaciones
+        <textarea rows="2" [ngModel]="observaciones()" (ngModelChange)="observaciones.set($event)"
+                  [disabled]="creadaId() !== null"></textarea>
+      </label>
+    </section>
+
+    <section class="cie-card" *ngFor="let ind of dimension()?.indicadores">
+      <div class="ind-head">
+        <h2><span class="codigo" *ngIf="ind.codigo">{{ ind.codigo }}</span> {{ ind.nombre }}</h2>
+        <div class="ind-actions" *ngIf="ind.subindicadores.length">
+          <button type="button" class="btn-ghost" (click)="marcarIndicador(ind.id, true)">Todo logrado</button>
+          <button type="button" class="btn-ghost" (click)="marcarIndicador(ind.id, false)">Todo no logrado</button>
+        </div>
+      </div>
+      <p class="muted" *ngIf="!ind.subindicadores.length">Sin subindicadores.</p>
+
+      <div class="sub" *ngFor="let sub of ind.subindicadores">
+        <div class="sub-name">
+          <span class="codigo" *ngIf="sub.codigo">{{ sub.codigo }}</span> {{ sub.nombre }}
+          <small *ngIf="sub.descripcion">{{ sub.descripcion }}</small>
+        </div>
+        <div class="sub-inputs">
+          <select aria-label="Logrado" [ngModel]="logradoValue(sub.id)"
+                  (ngModelChange)="setLogrado(sub.id, $event)">
+            <option value="">Logrado: —</option>
+            <option value="true">Logrado</option>
+            <option value="false">No logrado</option>
+          </select>
+          <select aria-label="Nivel de ayuda" [ngModel]="respuestas()[sub.id]?.nivelAyuda ?? ''"
+                  (ngModelChange)="setAyuda(sub.id, $event)">
+            <option value="">Ayuda: —</option>
+            <option *ngFor="let n of nivelesAyuda" [value]="n.value">{{ n.label }}</option>
+          </select>
+          <input type="text" placeholder="Observación (opcional)" [ngModel]="respuestas()[sub.id]?.observacion ?? ''"
+                 (ngModelChange)="setObservacion(sub.id, $event)">
+        </div>
+      </div>
+    </section>
+
+    <footer class="cie-footer">
+      <span class="muted">{{ contestados() }} de {{ totalSubindicadores() }} subindicadores contestados</span>
+      <button type="button" class="btn-primary" [disabled]="!puedeGuardar()" (click)="guardar()">
+        {{ saving() ? 'Guardando...' : (momento() === 'INICIAL' ? 'Guardar evaluación' : 'Guardar y comparar') }}
+      </button>
+    </footer>
+  </ng-container>
+</div>

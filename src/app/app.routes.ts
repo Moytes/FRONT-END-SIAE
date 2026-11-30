@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
+import { feedbackUnsavedGuard } from './pages/family-feedback/family-feedback';
 import { confirmarSalidaGuard } from './pages/avance-alumno/avance-shared';
 
 export const routes: Routes = [
@@ -78,6 +79,19 @@ export const routes: Routes = [
                     import('./pages/especialista-expediente/especialista-expediente').then(m => m.EspecialistaExpediente)
             },
             {
+                path: 'especialista/alumnos/:id/cie/nueva',
+                canActivate: [roleGuard],
+                canDeactivate: [confirmarSalidaGuard],
+                data: { permission: 'PLAN_ACCION' },
+                loadComponent: () => import('./pages/cie-evaluacion/cie-evaluacion').then(m => m.CieEvaluacion)
+            },
+            {
+                path: 'especialista/alumnos/:id/cie/comparar/:despuesId',
+                canActivate: [roleGuard],
+                data: { permission: 'PLAN_ACCION' },
+                loadComponent: () => import('./pages/cie-comparacion/cie-comparacion').then(m => m.CieComparacionPage)
+            },
+            {
                 path: 'especialista/evaluaciones/nueva',
                 canActivate: [roleGuard],
                 data: { permission: 'PLAN_ACCION' },
@@ -138,6 +152,26 @@ export const routes: Routes = [
                 data: { permission: 'PORTAL_ALUMNO' },
                 loadComponent: () =>
                     import('./pages/alumno/alumno').then(m => m.AlumnoPage)
+            },
+            {
+                path: 'especialista/alumnos/:id/retroalimentacion',
+                canActivate: [roleGuard],
+                canDeactivate: [feedbackUnsavedGuard],
+                data: { roles: [5] },
+                loadComponent: () => import('./pages/family-feedback/family-feedback').then(m => m.FamilyFeedbackPage)
+            },
+            {
+                path: 'retroalimentacion/:feedbackId',
+                canActivate: [roleGuard],
+                canDeactivate: [feedbackUnsavedGuard],
+                data: { roles: [5, 9] },
+                loadComponent: () => import('./pages/family-feedback/family-feedback').then(m => m.FamilyFeedbackPage)
+            },
+            {
+                // Ayuda por perfil: el contenido se filtra por rol dentro del componente
+                path: 'ayuda',
+                loadComponent: () =>
+                    import('./pages/ayuda/ayuda').then(m => m.Ayuda)
             },
             {
                 path: 'perfil',

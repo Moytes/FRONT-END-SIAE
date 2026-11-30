@@ -81,9 +81,9 @@ export class Reportes implements OnInit {
 
   getAlertLevelLabel(level: AlertLevel): string {
     const map: Record<AlertLevel, string> = {
-      [AlertLevel.LOW]: 'Bajo',
-      [AlertLevel.MEDIUM]: 'Medio',
-      [AlertLevel.HIGH]: 'Alto'
+      [AlertLevel.LOW]: 'Seguimiento regular',
+      [AlertLevel.MEDIUM]: 'Seguimiento cercano',
+      [AlertLevel.HIGH]: 'Seguimiento prioritario'
     };
     return map[level] ?? '—';
   }

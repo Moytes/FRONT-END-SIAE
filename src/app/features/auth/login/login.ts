@@ -1,7 +1,7 @@
 import { Component, signal, inject, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
@@ -30,10 +30,18 @@ export class Login implements OnInit, OnDestroy {
 
   authService = inject(AuthService);
   router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  private destination(): string {
+    const destination = this.route.snapshot.queryParamMap.get('returnUrl');
+    return destination && /^\/retroalimentacion\/\d+$/.test(destination)
+      ? destination
+      : this.authService.getDefaultRoute();
+  }
 
   ngOnInit(): void {
     if (this.authService.isLoggedIn()) {
-      this.router.navigate([this.authService.getDefaultRoute()]);
+      this.router.navigateByUrl(this.destination());
     }
   }
 
@@ -170,8 +178,7 @@ export class Login implements OnInit, OnDestroy {
       await new Promise(resolve => setTimeout(resolve, 800));
 
       if (success) {
-        const defaultRoute = this.authService.getDefaultRoute();
-        this.router.navigate([defaultRoute]);
+        this.router.navigateByUrl(this.destination());
       } else {
         this.errorMessage.set('Correo o contraseña incorrectos. Intenta de nuevo.');
       }

@@ -14,6 +14,7 @@
 
   <app-sidebar #sidebar></app-sidebar>
   <main class="main-content" [class.admin-layout]="isAdminRoute()">
+    <app-notification-bell></app-notification-bell>
     <div class="content-container" [class.admin-container]="isAdminRoute()">
       <router-outlet></router-outlet>
     </div>

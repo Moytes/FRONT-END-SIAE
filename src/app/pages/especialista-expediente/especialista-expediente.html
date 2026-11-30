@@ -12,6 +12,7 @@
         <span class="tag" *ngFor="let a of exp.alumno.areasAtencion">{{ a }}</span>
       </div>
     </div>
+    <a class="btn-descargar-pdf" [routerLink]="['/especialista/alumnos', alumnoId, 'retroalimentacion']">Retroalimentación para la familia</a>
     <a class="btn-descargar-pdf" [routerLink]="['/alumnos', alumnoId, 'avance']">Evaluaciones y avance</a>
     <button type="button" class="btn-descargar-pdf" [disabled]="descargandoPdf()" (click)="descargarPdf()">
       {{ descargandoPdf() ? 'Generando PDF...' : '⬇ Descargar expediente en PDF' }}
@@ -70,12 +71,12 @@
     <section class="exp-section">
       <h2>Historial TEA</h2>
       <table *ngIf="exp.teaHistorial.length; else emptyBlock">
-        <thead><tr><th>Fecha</th><th>Puntaje</th><th>Alerta</th><th>Canalización</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Puntaje</th><th>Seguimiento</th><th>Canalización</th></tr></thead>
         <tbody>
           <tr *ngFor="let t of exp.teaHistorial">
             <td>{{ t.fecha | date:'dd/MM/yyyy' }}</td>
             <td>{{ t.puntajeTotal ?? '—' }}</td>
-            <td>{{ t.nivelAlerta || '—' }}</td>
+            <td>{{ etiquetaSeguimiento(t.nivelAlerta) }}</td>
             <td>{{ t.requiereCanalizacion ? 'Sí' : 'No' }}</td>
           </tr>
         </tbody>
@@ -115,9 +116,24 @@
     </section>
 
     <section class="exp-section">
-      <h2>Resumen CIE</h2>
+      <h2>Evaluaciones CIE</h2>
+      <p>Registros descriptivos del instrumento CIE. El avance pedagógico se consulta en Evaluaciones y avance.</p>
+      <a class="btn-descargar-pdf" [routerLink]="['/especialista/alumnos', alumnoId, 'cie', 'nueva']">Registrar evaluación CIE</a>
+      <p role="alert" *ngIf="cieError()">{{ cieError() }} <button type="button" (click)="cargarCie()">Reintentar</button></p>
+      <table *ngIf="cieEvaluaciones().length">
+        <caption>Historial CIE del alumno</caption>
+        <thead><tr><th>Fecha</th><th>Dimensión</th><th>Momento</th><th>Acciones</th></tr></thead>
+        <tbody><tr *ngFor="let e of cieEvaluaciones()">
+          <td>{{ e.fecha | date:'dd/MM/yyyy' }}</td><td>{{ e.dimensionNombre || e.dimensionId }}</td><td>{{ e.momento }}</td>
+          <td>
+            <a *ngIf="e.evaluacionBaseId" [routerLink]="['/especialista/alumnos', alumnoId, 'cie', 'comparar', e.id]">Comparar</a>
+            <a [routerLink]="['/especialista/alumnos', alumnoId, 'cie', 'nueva']" [queryParams]="{ dimensionId: e.dimensionId, momento: 'SEGUIMIENTO' }">Registrar seguimiento</a>
+          </td>
+        </tr></tbody>
+      </table>
+      <h3>Resumen del catálogo CIE</h3>
       <table *ngIf="exp.cieResumen.length; else emptyBlock">
-        <thead><tr><th>Dimensión</th><th>Avance</th></tr></thead>
+        <thead><tr><th>Dimensión</th><th>Registros del catálogo</th></tr></thead>
         <tbody>
           <tr *ngFor="let c of exp.cieResumen">
             <td>{{ c.dimensionName }}</td>

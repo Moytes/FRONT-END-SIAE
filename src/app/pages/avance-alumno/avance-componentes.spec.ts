@@ -36,6 +36,7 @@ function servicioFalso(over: Partial<Record<keyof EvaluacionPedagogicaService, a
     getContexto: () => of({ alumno: resumenVacio.alumno, permisos: resumenVacio.permisos }),
     getActividadesAlumno: () => of([]),
     getInicialesVigentes: () => of([]),
+    getPares: () => of([]),
     ...over
   };
 }
@@ -62,6 +63,26 @@ describe('AvanceAlumno', () => {
     expect(texto).toContain('Cumplimiento de actividades');
     expect(texto).toContain('No hay evaluaciones que coincidan');
     expect(texto).not.toMatch(/\d+\s*%/); // sin porcentajes de avance
+  });
+
+  it('ofrece comparar únicamente las posteriores que la API reconoce como compatibles', () => {
+    const posterior = {
+      id: 1, tipo: 'POSTERIOR', estado: 'FINALIZADA', fechaAplicacion: '2026-11-01',
+      areas: ['Lectura'], instrumentoNombre: 'Lectura', instrumentoVersion: '1', responsableRol: 'DOCENTE'
+    };
+    configurar(servicioFalso({
+      getHistorial: () => of({ items: [posterior, { ...posterior, id: 2 }], total: 2, pagina: 1, tamanoPagina: 10 }),
+      getPares: () => of([{ inicialId: 3, posteriorId: 2 }])
+    }), { id: ALUMNO });
+
+    const f = TestBed.createComponent(AvanceAlumno);
+    f.detectChanges();
+
+    const enlaces = Array.from(f.nativeElement.querySelectorAll('tbody a')) as HTMLAnchorElement[];
+    const comparar = enlaces.filter(enlace => enlace.textContent.trim() === 'Comparar');
+    expect(comparar.map(enlace => enlace.getAttribute('href'))).toEqual([
+      `/alumnos/${ALUMNO}/evaluaciones/2/comparacion`
+    ]);
   });
 
   it('muestra «Sin acceso» ante 403', () => {

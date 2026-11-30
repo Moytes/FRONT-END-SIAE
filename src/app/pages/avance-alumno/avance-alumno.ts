@@ -48,6 +48,8 @@ export class AvanceAlumno implements OnInit {
   error = signal('');
   resumen = signal<ResumenAvance | null>(null);
 
+  private paresComparables = signal(new Set<number>());
+  errorPares = signal(false);
   historial = signal<Pagina<EvaluacionListItem> | null>(null);
   cargandoHistorial = signal(false);
   errorHistorial = signal('');
@@ -74,6 +76,7 @@ export class AvanceAlumno implements OnInit {
         this.cargando.set(false);
         this.cargarHistorial();
         this.cargarAreas();
+        this.cargarPares();
       },
       error: err => {
         this.cargando.set(false);
@@ -147,8 +150,17 @@ export class AvanceAlumno implements OnInit {
     return e.estado === 'BORRADOR' && e.esPropia && !!this.resumen()?.permisos.puedeRegistrar;
   }
 
+  cargarPares(): void {
+    this.errorPares.set(false);
+    this.paresComparables.set(new Set());
+    this.service.getPares(this.alumnoId).subscribe({
+      next: pares => this.paresComparables.set(new Set(pares.map(par => par.posteriorId))),
+      error: () => this.errorPares.set(true)
+    });
+  }
+
   puedeComparar(e: EvaluacionListItem): boolean {
-    return e.tipo === 'POSTERIOR' && e.estado === 'FINALIZADA' && !e.sustituidaPorId;
+    return this.paresComparables().has(e.id);
   }
 
   /** Texto accesible con todos los conteos de una cobertura. */

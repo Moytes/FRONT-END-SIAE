@@ -31,6 +31,8 @@ import {
           <p class="page-subtitle">Gestión y seguimiento de alumnos, actividades asignadas y solicitudes de canalización.</p>
         </div>
         <div class="header-actions">
+          <a class="header-link" routerLink="/chat">Chat con especialista</a>
+          <a class="header-link" routerLink="/ayuda">Ayuda</a>
           <button class="btn-primary" (click)="openCanalizacionModal()">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
             Nueva Canalización
@@ -435,8 +437,8 @@ import {
             </div>
 
             <div class="info-section">
-              <h4>Discapacidades / diagnósticos</h4>
-              <p *ngIf="h.disabilities.length === 0" class="empty-state-inline">Sin diagnósticos registrados.</p>
+              <h4>Condiciones reportadas (documentación externa)</h4>
+              <p *ngIf="h.disabilities.length === 0" class="empty-state-inline">Sin condiciones registradas.</p>
               <ul class="plain-list">
                 <li *ngFor="let d of h.disabilities">{{ d.disabilityName }} <span class="text-gray-500">({{ d.schoolYearName }})</span></li>
               </ul>
@@ -555,12 +557,17 @@ import {
       -webkit-backdrop-filter: blur(20px) saturate(150%);
       backdrop-filter: blur(20px) saturate(150%);
       border: 1px solid rgba(255, 255, 255, 0.6);
+      border-left: 5px solid var(--primary-600, #4f46e5);
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
+    .header-link { padding: 0.55rem 1rem; border-radius: 0.5rem; border: 1px solid #c7d2fe; background: #eef2ff; color: #4338ca; font-weight: 600; font-size: 0.875rem; text-decoration: none; }
+    .header-link:hover { background: #e0e7ff; }
+    .header-link:focus-visible { outline: 3px solid #0d9488; outline-offset: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
     @media (min-width: 768px) { .dashboard-header { flex-direction: row; justify-content: space-between; align-items: flex-end; } }
 
-    .page-title { font-size: 1.875rem; font-weight: 800; color: #111111; margin: 0 0 0.5rem 0; line-height: 1.2; }
-    .page-subtitle { color: #111111; font-size: 1rem; margin: 0; }
+    .page-title { font-size: 1.875rem; font-weight: 800; color: #1e293b; margin: 0 0 0.5rem 0; line-height: 1.2; }
+    .page-subtitle { color: #475569; font-size: 1rem; margin: 0; }
 
     .btn-primary { display: inline-flex; align-items: center; gap: 0.5rem; background-color: var(--primary); color: white; border: none; padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-weight: 500; font-size: 0.875rem; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm); }
     .btn-primary:hover {

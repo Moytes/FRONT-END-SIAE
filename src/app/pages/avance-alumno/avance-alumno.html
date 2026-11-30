@@ -196,6 +196,13 @@
         <p id="f-error" class="error-campo" role="alert">{{ errorFiltro() }}</p>
       </form>
 
+      @if (errorPares()) {
+        <div class="aviso aviso-error" role="alert">
+          No se pudieron consultar los pares compatibles.
+          <button type="button" class="btn-link" (click)="cargarPares()">Reintentar</button>
+        </div>
+      }
+
       @if (cargandoHistorial()) {
         <p class="estado" role="status">Cargando historial…</p>
       } @else if (errorHistorial()) {

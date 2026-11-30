@@ -83,10 +83,10 @@
         </div>
         <div class="kpi-card warning">
           <div class="kpi-header">
-            <span class="kpi-title">Alertas TEA Críticas</span>
+            <span class="kpi-title">Seguimientos prioritarios</span>
           </div>
           <div class="kpi-value">{{ kpiAlertasCriticas() }}</div>
-          <div class="kpi-footer">Requieren atención inmediata</div>
+          <div class="kpi-footer">Requieren seguimiento prioritario</div>
         </div>
       </div>
 
@@ -152,7 +152,7 @@
               <td>{{ row.ultimaEvaluacion ? (row.ultimaEvaluacion | date:'dd/MM/yyyy') : '—' }}</td>
               <td>
                 <span class="status-tag" [class.active]="row.estado === 'proceso'" [class.completed]="row.estado === 'completado'" [class.at-risk]="row.estado === 'riesgo'">
-                  {{ row.estado === 'proceso' ? 'En Proceso' : row.estado === 'completado' ? 'Completado' : 'En Riesgo' }}
+                  {{ row.estado === 'proceso' ? 'En Proceso' : row.estado === 'completado' ? 'Completado' : 'Requiere seguimiento' }}
                 </span>
               </td>
               <td><button class="icon-btn">Ver</button></td>
@@ -208,7 +208,7 @@
         </div>
         <div class="tea-metric metric-danger">
           <span class="metric-value">{{ teaMetricCriticas() }}</span>
-          <span class="metric-label">Críticas</span>
+          <span class="metric-label">Prioritarias</span>
         </div>
         <div class="tea-metric metric-orange">
           <span class="metric-value">{{ teaMetricMedias() }}</span>
